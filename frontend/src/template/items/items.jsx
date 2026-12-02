@@ -19,6 +19,11 @@ const Items = () => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [itemOpen, setItemOpen] = useState(false);
 
+    const showRequestError = useCallback((err, fallback) => {
+        const isUnauthenticated = err?.response?.status === 401 && !useAuthStore.getState().user;
+        if (!isUnauthenticated) setError(apiErrorMessage(err, fallback));
+    }, []);
+
     // Fetch items on mount and when showDeleted changes.
     // Cleanup ignores stale responses to prevent race conditions.
     useEffect(() => {
@@ -30,13 +35,13 @@ const Items = () => {
                 if (!ignore) setItems(data);
             })
             .catch((err) => {
-                if (!ignore) setError(apiErrorMessage(err, t("fetch_error", "Failed to load items.")));
+                if (!ignore) showRequestError(err, t("fetch_error", "Failed to load items."));
             })
             .finally(() => {
                 if (!ignore) setIsLoading(false);
             });
         return () => { ignore = true; };
-    }, [showDeleted]);
+    }, [showDeleted, showRequestError, t]);
 
     // Imperative refresh for event handlers (after mutations).
     const fetchItems = useCallback(async () => {
@@ -46,11 +51,11 @@ const Items = () => {
             const data = await getItems(showDeleted ? 'ALL' : 'ACTIVE');
             setItems(data);
         } catch (err) {
-            setError(apiErrorMessage(err, t("fetch_error", "Failed to load items.")));
+            showRequestError(err, t("fetch_error", "Failed to load items."));
         } finally {
             setIsLoading(false);
         }
-    }, [showDeleted, t]);
+    }, [showDeleted, showRequestError, t]);
 
     useEffect(() => {
         fetchItems();
@@ -64,9 +69,9 @@ const Items = () => {
             await fetchItems();
         } catch (err) {
             console.error("Item action failed:", err);
-            setError(apiErrorMessage(err, t("action_error", "The action failed.")));
+            showRequestError(err, t("action_error", "The action failed."));
         }
-    }, [fetchItems, t]);
+    }, [fetchItems, showRequestError, t]);
 
     // The list shows items formatted for display (dates, author name): the
     // detail view and the form get the original item
