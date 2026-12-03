@@ -111,22 +111,20 @@ request (`lang` parameter, otherwise `Accept-Language`).
 
 ## *PermissionEnum.java*
 
-`PermissionEnum` is an enumeration that defines the permissions available in the application.
+`PermissionEnum` is an enumeration that defines the **local** permissions of the template's modules.
 
-Each permission represents an action that can be performed on users or items.
+Each permission represents an action that can be performed on items.
+
+The **global** permissions (`user:read`, `user:write`, `user:update`, `user:delete`) are not listed here: they are owned by spring-auth, arrive in the JWT `permissions` claim, and must never be granted locally.
 
 It contains :
 
-* `USER_READ`,
-* `USER_WRITE`,
-* `USER_UPDATE`,
-* `USER_DELETE`,
 * `ITEM_READ`,
 * `ITEM_WRITE`,
 * `ITEM_UPDATE`,
 * `ITEM_DELETE`
 
-Each enum value has a corresponding permission string, such as `user:read` or `item:update`.
+Each enum value has a corresponding permission string, such as `item:update`.
 
 The `getPermission()` method returns this string so it can be used by Spring Security for authorization checks.
 

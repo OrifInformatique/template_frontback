@@ -10,8 +10,8 @@ import java.util.Optional;
 /**
  * Seeder class for initializing the database with the default <b>local</b> roles.
  * This class implements ApplicationListener to execute the seeding process
- * when the application context is refreshed. It creates every {@link LocalRoleEnum}
- * role that does not already exist in the database. The {@link MainRoleEnum main
+ * when the application context is refreshed. It creates every local role declared
+ * by the application's {@link RoleDefinitions} that does not already exist in the database. The {@link MainRoleEnum main
  * roles} are owned by spring-auth and are never seeded here.
  */
 @Component
@@ -20,13 +20,18 @@ public class RoleSeeder implements ApplicationListener<ContextRefreshedEvent> {
     /** Repository for role data access */
     private final RoleRepository roleRepository;
 
+    /** The application's role definitions, which declare the local roles */
+    private final RoleDefinitions roleDefinitions;
+
     /**
-     * Constructs a new RoleSeeder with the required repository.
+     * Constructs a new RoleSeeder with the required dependencies.
      *
-     * @param roleRepository Repository for role data access
+     * @param roleRepository  Repository for role data access
+     * @param roleDefinitions The application's role definitions
      */
-    public RoleSeeder(RoleRepository roleRepository) {
+    public RoleSeeder(RoleRepository roleRepository, RoleDefinitions roleDefinitions) {
         this.roleRepository = roleRepository;
+        this.roleDefinitions = roleDefinitions;
     }
 
     /**
@@ -42,16 +47,16 @@ public class RoleSeeder implements ApplicationListener<ContextRefreshedEvent> {
 
     /**
      * Loads the default local roles into the database.
-     * Creates every {@link LocalRoleEnum} constant (e.g. LOCAL_MANAGER) that does
-     * not already exist, using the description carried by the enum constant.
+     * Creates every {@link LocalRole} (e.g. LOCAL_MANAGER) that does not already
+     * exist, using the description carried by the local role.
      */
     private void loadRoles() {
-        for (LocalRoleEnum roleName : LocalRoleEnum.values()) {
-            Optional<Role> optionalRole = roleRepository.findByName(roleName);
+        for (LocalRole localRole : roleDefinitions.localRoles()) {
+            Optional<Role> optionalRole = roleRepository.findByName(localRole.name());
             optionalRole.ifPresentOrElse(System.out::println, () -> {
                 Role roleToCreate = new Role();
-                roleToCreate.setName(roleName);
-                roleToCreate.setDescription(roleName.getDescription());
+                roleToCreate.setName(localRole.name());
+                roleToCreate.setDescription(localRole.getDescription());
                 roleRepository.save(roleToCreate);
             });
         }

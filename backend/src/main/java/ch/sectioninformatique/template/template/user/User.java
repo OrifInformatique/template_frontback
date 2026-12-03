@@ -10,8 +10,6 @@ import java.util.Set;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
 import ch.sectioninformatique.template.template.security.Role;
@@ -127,26 +125,6 @@ public class User {
     }
 
     /** 
-     * Returns the collection of granted authorities for the user.
-     * This includes authorities from both the main role and any
-     * application-specific roles assigned to the user.
-     *
-     * @return Collection of GrantedAuthority objects representing the user's authorities
-     */
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        Set<SimpleGrantedAuthority> authorities = new HashSet<>();
-        if (this.mainRole != null) {
-            authorities.addAll(this.mainRole.getGrantedAuthorities());
-        }
-        if (this.appSpecificRoles != null) {
-            for (Role role : this.appSpecificRoles) {
-                authorities.addAll(role.getName().getGrantedAuthorities());
-            }
-        }
-        return authorities;
-    }
-
-    /** 
      * Returns the username used to authenticate the user.
      *
      * @return The login username of the user
@@ -198,7 +176,7 @@ public class User {
     public List<String> getAppSpecificRolesString() {
         List<String> names = new ArrayList<>();
         for (Role role : appSpecificRoles) {
-            names.add(role.getName().name());
+            names.add(role.getName());
         }
         return names;
     }

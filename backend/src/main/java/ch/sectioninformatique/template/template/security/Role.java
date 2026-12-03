@@ -12,8 +12,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import ch.sectioninformatique.template.template.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -26,11 +24,11 @@ import lombok.Setter;
 /**
  * Entity class representing a <b>local role</b> in the system.
  * This class maps to the 'roles' table in the database and defines the roles
- * that are specific to this application (see {@link LocalRoleEnum}). The
+ * that are specific to this application (see {@link LocalRole}). The
  * {@link MainRoleEnum main roles} owned by spring-auth are <b>not</b> persisted
  * here. Each local role has:
  * - A unique identifier
- * - A name defined by {@link LocalRoleEnum}
+ * - A name, matching a {@link LocalRole} declared by {@link RoleDefinitions}
  * - A human-readable description
  * - Creation and update timestamps
  * - A set of users to whom this role is assigned as an app-specific role
@@ -57,16 +55,16 @@ public class Role {
     private long id;
 
     /**
-     * The name of the role, defined by the {@link LocalRoleEnum}.
+     * The name of the role, matching a {@link LocalRole} declared by the
+     * application's {@link RoleDefinitions}.
      * This field:
      * - Is unique across all roles
      * - Cannot be null
      * - Is stored as a string in the database
-     * - Maps to predefined local role types (e.g. LOCAL_MANAGER)
+     * - Is the {@link LocalRole#name()} of a local role (e.g. LOCAL_MANAGER)
      */
     @Column(unique = true, nullable = false)
-    @Enumerated(EnumType.STRING)
-    private LocalRoleEnum name;
+    private String name;
 
     /**
      * A human-readable description of the role.

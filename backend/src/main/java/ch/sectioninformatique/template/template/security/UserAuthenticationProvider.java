@@ -47,6 +47,8 @@ public class UserAuthenticationProvider {
 
     private final UserService userService;
 
+    private final RoleService roleService;
+
     /**
      * Secret key for JWT token signing and verification, configured via environment
      * variable.
@@ -133,8 +135,8 @@ public class UserAuthenticationProvider {
      * 
      * The resulting authorities are the global permissions granted by spring-auth
      * (token {@code permissions} claim) merged with the local permissions of the
-     * user's main role ({@link MainRoleEnum}) and app-specific roles
-     * ({@link LocalRoleEnum}).
+     * user's main role ({@link MainRoleEnum}) and app-specific roles, as defined
+     * by the application's {@link RoleDefinitions} (see {@link RoleService#authoritiesOf}).
      *
      * It also modify the local informations based on the the validated token
      * informations
@@ -185,8 +187,8 @@ public class UserAuthenticationProvider {
 
             // Global permissions are granted by spring-auth in the token "permissions"
             // claim. Local permissions come from the synced local user: those of its
-            // main role (MainRoleEnum) plus those of its app-specific roles.
-            Set<GrantedAuthority> authorities = new HashSet<>(localUser.getAuthorities());
+            // main role plus those of its app-specific roles (see RoleService).
+            Set<GrantedAuthority> authorities = new HashSet<>(roleService.authoritiesOf(localUser));
             if (currentUser.getPermissions() != null) {
                 currentUser.getPermissions().stream()
                         .map(SimpleGrantedAuthority::new)

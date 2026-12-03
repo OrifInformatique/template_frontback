@@ -7,10 +7,11 @@ import java.util.stream.Collectors;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
-import org.mapstruct.factory.Mappers;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 
 import ch.sectioninformatique.template.template.auth.RegisterDto;
+import ch.sectioninformatique.template.template.security.RoleService;
 
 /**
  * Mapper interface for converting between User entities and DTOs.
@@ -19,22 +20,24 @@ import ch.sectioninformatique.template.template.auth.RegisterDto;
  * - User entity to UserDto conversion
  * - RegisterDto to User entity conversion
  * - Authorities to permissions conversion
+ *
+ * <p>It is an abstract class rather than an interface so that the generated
+ * Spring bean gets the {@link RoleService} injected, which resolves the local
+ * authorities of a user from the application's role definitions.
  */
 @Mapper(componentModel = "spring")
-public interface UserMapper {
+public abstract class UserMapper {
 
-    /**
-     * By convention for MapStruct, the interface declares a member INSTANCE,
-     * providing clients access to the mapper implementation.
-     */
-    UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
+    /** Resolves the local authorities of a user */
+    @Autowired
+    protected RoleService roleService;
 
     /**
      * Converts a User entity to a UserDto.
      * This method:
      * - Maps basic user properties (id, firstName, lastName, login)
      * - Converts the role to a "ROLE_" prefixed string
-     * - Converts authorities to a list of permission strings
+     * - Converts the user's local authorities to a list of permission strings
      * - Ignores the token field (handled separately)
      *
      * @param user The User entity to convert
@@ -43,14 +46,14 @@ public interface UserMapper {
     @Mapping(target = "mainRole", expression = "java(user.getMainRole().name())")
     @Mapping(target = "appSpecificRoles", expression = "java(user.getAppSpecificRolesString().stream().sorted().toList())"
 )
-    @Mapping(target = "permissions", source = "authorities", qualifiedByName = "authoritiesToPermissions")
+    @Mapping(target = "permissions", expression = "java(authoritiesToPermissions(roleService.authoritiesOf(user)))")
     @Mapping(target = "token", ignore = true)
     @Mapping(target = "deleted", source = "deleted")
     @Mapping(target = "id", source = "id")
     @Mapping(target = "firstName", source = "firstName")
     @Mapping(target = "lastName", source = "lastName")
     @Mapping(target = "login", source = "login")
-    UserDto toUserDto(User user);
+    public abstract UserDto toUserDto(User user);
 
     /**
      * Converts a RegisterDto to a User entity.
@@ -68,7 +71,7 @@ public interface UserMapper {
     @Mapping(target = "id", source = "userId")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    User signUpToUser(RegisterDto registerDto, Long userId);
+    public abstract User signUpToUser(RegisterDto registerDto, Long userId);
 
     /**
      * Converts a collection of GrantedAuthority objects to a list of permission
@@ -80,7 +83,7 @@ public interface UserMapper {
      * @return List of permission strings, or null if authorities is null
      */
     @Named("authoritiesToPermissions")
-    default List<String> authoritiesToPermissions(Collection<? extends GrantedAuthority> authorities) {
+    public List<String> authoritiesToPermissions(Collection<? extends GrantedAuthority> authorities) {
         if (authorities == null)
             return null;
         return authorities.stream()

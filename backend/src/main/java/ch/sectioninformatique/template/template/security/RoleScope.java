@@ -12,7 +12,7 @@ import java.util.Locale;
  */
 public enum RoleScope {
 
-    /** Only the local roles defined in this app ({@link LocalRoleEnum}). This is the default. */
+    /** Only the local roles defined in this app ({@link LocalRole}). This is the default. */
     LOCAL,
 
     /** Only the main roles owned by spring-auth ({@link MainRoleEnum}). */

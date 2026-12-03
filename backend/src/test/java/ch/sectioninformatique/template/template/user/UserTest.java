@@ -1,12 +1,10 @@
 package ch.sectioninformatique.template.template.user;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.GrantedAuthority;
 
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
 
 import java.util.Date;
-import java.util.Collection;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,28 +44,6 @@ class UserTest {
         assertTrue(user.isAccountNonLocked());
         assertTrue(user.isCredentialsNonExpired());
         assertTrue(user.isEnabled());
-    }
-
-    /**
-     * Tests authority management with roles.
-     * Verifies that:
-     * - Authorities are correctly created from roles
-     * - Role names are properly prefixed with "ROLE_"
-     */
-    @Test
-    void testAuthoritiesWithRoles() {
-        // Given
-        User user = User.builder()
-                .mainRole(MainRoleEnum.USER)
-                .build();
-
-        // When
-        Collection<? extends GrantedAuthority> authorities = user.getAuthorities();
-
-        // Then
-        System.out.println("Authorities found: " + authorities);
-        assertTrue(authorities.stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
     }
 
     /**

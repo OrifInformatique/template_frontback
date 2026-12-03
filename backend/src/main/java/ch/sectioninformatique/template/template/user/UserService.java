@@ -17,10 +17,10 @@ import org.jspecify.annotations.NonNull;
 import ch.sectioninformatique.template.template.common.exceptions.AppException;
 import ch.sectioninformatique.template.template.auth.AuthClient;
 import ch.sectioninformatique.template.template.auth.RegisterDto;
-import ch.sectioninformatique.template.template.security.LocalRoleEnum;
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
 import ch.sectioninformatique.template.template.security.Role;
 import ch.sectioninformatique.template.template.security.RoleRepository;
+import ch.sectioninformatique.template.template.security.RoleService;
 import ch.sectioninformatique.template.template.user.UserExceptions.DefaultRoleNotFoundException;
 import ch.sectioninformatique.template.template.user.UserExceptions.DuplicateUserException;
 import ch.sectioninformatique.template.template.user.UserExceptions.RoleNotFoundException;
@@ -64,6 +64,9 @@ public class UserService {
 
     /** Repository for role data access */
     private final RoleRepository roleRepository;
+
+    /** Service resolving the local authorities of a user */
+    private final RoleService roleService;
 
     /** Client for authentication operations */
     private final AuthClient authClient;
@@ -165,7 +168,7 @@ public class UserService {
 
                 Set<Role> appSpecificRoles = new HashSet<>();
                 for (String role : registerDto.appSpecificRoles()) {
-                    appSpecificRoles.add(roleRepository.findByName(LocalRoleEnum.valueOf(role)).orElseThrow(RoleNotFoundException::new));
+                    appSpecificRoles.add(roleRepository.findByName(role).orElseThrow(RoleNotFoundException::new));
                 }
                 user.setAppSpecificRoles(appSpecificRoles);
             }
@@ -547,13 +550,8 @@ public class UserService {
         if (newUser.appSpecificRoles() != null) {
             newAppSpecificRoles = new HashSet<>();
             for (String role : newUser.appSpecificRoles()) {
-                Role newRole;
-                try {
-                    newRole = roleRepository.findByName(LocalRoleEnum.valueOf(role))
-                        .orElseThrow(() -> new RoleNotFoundException(role));
-                } catch (IllegalArgumentException | NullPointerException e) {
-                    throw new RoleNotFoundException(role);
-                }
+                Role newRole = roleRepository.findByName(role)
+                    .orElseThrow(() -> new RoleNotFoundException(role));
                 newAppSpecificRoles.add(newRole);
             }
         }
@@ -624,7 +622,7 @@ public class UserService {
         if (authUser.getPermissions() != null) {
             permissions.addAll(authUser.getPermissions());
         }
-        localUser.getAuthorities().forEach(authority -> permissions.add(authority.getAuthority()));
+        roleService.authoritiesOf(localUser).forEach(authority -> permissions.add(authority.getAuthority()));
 
         authUser.setAppSpecificRoles(localUser.getAppSpecificRolesString().stream().sorted().toList());
         authUser.setPermissions(new ArrayList<>(permissions));

@@ -41,7 +41,7 @@ import ch.sectioninformatique.template.AuthApplication;
 import ch.sectioninformatique.template.template.RestDocsSnippets;
 import ch.sectioninformatique.template.template.security.UserAuthenticationProvider;
 import ch.sectioninformatique.template.template.security.RoleRepository;
-import ch.sectioninformatique.template.template.security.LocalRoleEnum;
+import ch.sectioninformatique.template.template.security.TestLocalRoleEnum;
 import ch.sectioninformatique.template.template.user.User;
 import ch.sectioninformatique.template.template.user.UserDto;
 import ch.sectioninformatique.template.template.user.UserRepository;
@@ -713,7 +713,7 @@ public class ItemControllerTest {
     /** Gives test.user the LOCAL_MANAGER role (item:delete, not admin), rolled back with the test */
     private void grantLocalManagerToTestUser() {
         User user = userEntity(USER_LOGIN);
-        user.getAppSpecificRoles().add(roleRepository.findByName(LocalRoleEnum.LOCAL_MANAGER).orElseThrow());
+        user.getAppSpecificRoles().add(roleRepository.findByName(TestLocalRoleEnum.LOCAL_MANAGER.name()).orElseThrow());
         userRepository.save(user);
     }
 

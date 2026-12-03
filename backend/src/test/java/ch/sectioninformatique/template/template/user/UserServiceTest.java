@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import ch.sectioninformatique.template.template.auth.AuthClient;
-import ch.sectioninformatique.template.template.security.LocalRoleEnum;
+import ch.sectioninformatique.template.template.security.TestLocalRoleEnum;
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
 import ch.sectioninformatique.template.template.security.Role;
 import ch.sectioninformatique.template.template.security.RoleRepository;
@@ -77,7 +77,7 @@ public class UserServiceTest {
     private User saveLocalUser(long id, String login, boolean localManager) {
         Set<Role> roles = new HashSet<>();
         if (localManager) {
-            roles.add(roleRepository.findByName(LocalRoleEnum.LOCAL_MANAGER).orElseThrow());
+            roles.add(roleRepository.findByName(TestLocalRoleEnum.LOCAL_MANAGER.name()).orElseThrow());
         }
         return userRepository.save(User.builder()
                 .id(id)
@@ -220,14 +220,14 @@ public class UserServiceTest {
                 .thenReturn(Mono.just(ResponseEntity.ok(globalUser(MANAGER_ID, "renamed@test.com", MainRoleEnum.MANAGER))));
 
         userService.updateUser(MANAGER_ID, new UserUpdateDto("New", "Name", "renamed@test.com",
-                "MANAGER", List.of(LocalRoleEnum.LOCAL_MANAGER.name())), TOKEN);
+                "MANAGER", List.of(TestLocalRoleEnum.LOCAL_MANAGER.name())), TOKEN);
 
         verify(authClient).changeMainRole(TOKEN, MANAGER_ID, MainRoleEnum.MANAGER);
         User updated = userRepository.findById(MANAGER_ID).orElseThrow();
         assertEquals(MainRoleEnum.MANAGER, updated.getMainRole());
         assertEquals("renamed@test.com", updated.getLogin());
         assertEquals("New", updated.getFirstName());
-        assertEquals(List.of(LocalRoleEnum.LOCAL_MANAGER.name()), updated.getAppSpecificRolesString());
+        assertEquals(List.of(TestLocalRoleEnum.LOCAL_MANAGER.name()), updated.getAppSpecificRolesString());
     }
 
     /**

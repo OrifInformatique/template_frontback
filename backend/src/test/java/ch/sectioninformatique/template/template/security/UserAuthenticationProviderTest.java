@@ -7,7 +7,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import ch.sectioninformatique.template.template.user.User;
 import ch.sectioninformatique.template.template.user.UserDto;
@@ -35,6 +34,9 @@ class UserAuthenticationProviderTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private RoleRepository roleRepository;
+
     private UserAuthenticationProvider authenticationProvider;
 
     private static final String TEST_SECRET_KEY = "test-secret-key";
@@ -45,7 +47,8 @@ class UserAuthenticationProviderTest {
 
     @BeforeEach
     void setUp() {
-        authenticationProvider = new UserAuthenticationProvider(userService);
+        authenticationProvider = new UserAuthenticationProvider(userService,
+                new RoleService(roleRepository, new TestRoleDefinitions()));
         // Use reflection to set the secret key
         try {
             java.lang.reflect.Field field = UserAuthenticationProvider.class.getDeclaredField("secretKey");
@@ -165,31 +168,4 @@ class UserAuthenticationProviderTest {
                 () -> authenticationProvider.validateToken(token));
         verifyNoInteractions(userService);
     }
-
-    /**
-     * Tests the authority building for a main role.
-     * {@link MainRoleEnum} only holds the local permissions of a main role; the
-     * global ones come from spring-auth in the token. Verifies that:
-     * - Role is properly prefixed with "ROLE_"
-     * - Local permissions are correctly converted to authorities
-     * - Global spring-auth permissions are not included
-     */
-    @Test
-    void testMainRoleGrantedAuthorities() {
-        // Given
-        int authoritiesExpectedCount = MainRoleEnum.USER.getPermissions().size() + 1; // permissions + ROLE_USER
-
-        // When
-        Set<SimpleGrantedAuthority> authorities = MainRoleEnum.USER.getGrantedAuthorities();
-
-        // Then
-        assertNotNull(authorities);
-        assertEquals(authoritiesExpectedCount, authorities.size());
-        assertTrue(authorities.stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
-        assertTrue(authorities.stream()
-                .anyMatch(auth -> auth.getAuthority().equals("item:read")));
-        assertFalse(authorities.stream()
-                .anyMatch(auth -> auth.getAuthority().startsWith("user:")));
-    }
-} 
+}

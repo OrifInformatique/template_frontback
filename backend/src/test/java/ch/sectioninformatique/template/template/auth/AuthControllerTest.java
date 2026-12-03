@@ -54,7 +54,7 @@ import ch.sectioninformatique.template.template.security.SecurityExceptions.Inva
 import ch.sectioninformatique.template.template.security.SecurityExceptions.InvalidTokenException;
 import ch.sectioninformatique.template.template.security.SecurityExceptions.JwtVerificationException;
 import ch.sectioninformatique.template.template.security.UserAuthenticationProvider;
-import ch.sectioninformatique.template.template.security.LocalRoleEnum;
+import ch.sectioninformatique.template.template.security.TestLocalRoleEnum;
 import ch.sectioninformatique.template.template.security.RoleRepository;
 import ch.sectioninformatique.template.template.user.User;
 import ch.sectioninformatique.template.template.user.UserRepository;
@@ -326,7 +326,7 @@ public class AuthControllerTest {
     public void login_asLocalManager_shouldReturnLocalRolesAndPermissions() throws Exception {
         // Local manager: the local role is assigned in the local database only
         User localUser = userRepository.findByLogin("test.user@test.com").orElseThrow();
-        localUser.getAppSpecificRoles().add(roleRepository.findByName(LocalRoleEnum.LOCAL_MANAGER).orElseThrow());
+        localUser.getAppSpecificRoles().add(roleRepository.findByName(TestLocalRoleEnum.LOCAL_MANAGER.name()).orElseThrow());
         userRepository.save(localUser);
 
         // spring-auth returns no app-specific roles
