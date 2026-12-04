@@ -57,7 +57,7 @@ Code under `ch.sectioninformatique.template` is split in two packages with diffe
 - `template/` — shared by every application forked from this template, **never modified in client apps**: `auth`, `common` (errors/exceptions), `config`, `item` (the CRUD example), `security`, `user`.
 - `app/` — what each application adapts: `app/security` (its roles and local permissions, see below), its own domain modules, and its messages.
 
-The template **never imports** `app` (enforced by `TemplateArchitectureTest`, ArchUnit): when the template needs something from the application, it declares an interface in `template` that `app` implements (e.g. `RoleDefinitions`). Entry point: `AuthApplication.java`, in the root package so component scanning covers both (run this class, not a differently-named `*Application`). Paths below without a prefix are relative to `template/`.
+The template **never imports** `app` (enforced by `TemplateArchitectureTest`, ArchUnit): when the template needs something from the application, it declares an interface in `template` that `app` implements (e.g. `RoleDefinitions`). Entry point: `Application.java`, in the root package so component scanning covers both (run this class, not a differently-named `*Application`). Paths below without a prefix are relative to `template/`.
 
 Each domain module generally follows Controller → Service → Repository, e.g. for `item`:
 

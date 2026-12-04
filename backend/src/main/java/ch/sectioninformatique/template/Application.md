@@ -1,6 +1,6 @@
-# AuthApplication.java
+# Application.java
 
-`AuthApplication` is the main class used to start the Spring Boot application.
+`Application` is the main class used to start the Spring Boot application.
 
 The `main()` method starts the application using `SpringApplication.run()`.
 

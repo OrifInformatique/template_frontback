@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.transaction.annotation.Transactional;
 
-import ch.sectioninformatique.template.AuthApplication;
+import ch.sectioninformatique.template.Application;
 import ch.sectioninformatique.template.template.auth.AuthClient;
 import ch.sectioninformatique.template.template.auth.RegisterDto;
 import ch.sectioninformatique.template.template.security.UserAuthenticationProvider;
@@ -67,7 +67,7 @@ import reactor.core.publisher.Mono;
  * It also integrates Spring REST Docs to automatically generate
  * documentation snippets during test execution.
  */
-@SpringBootTest(classes = AuthApplication.class) // Loads the full Spring Boot application context for tests
+@SpringBootTest(classes = Application.class) // Loads the full Spring Boot application context for tests
 @AutoConfigureMockMvc // Automatically configures MockMvc for simulating HTTP requests
 @AutoConfigureRestDocs(outputDir = "target/generated-snippets") // Configures REST Docs to generate API documentation
 public class UserControllerTest {

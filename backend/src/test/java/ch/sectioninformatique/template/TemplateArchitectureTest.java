@@ -20,7 +20,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 class TemplateArchitectureTest {
 
     /** Root package of the project, e.g. {@code ch.sectioninformatique.template}. */
-    private static final String ROOT = AuthApplication.class.getPackageName();
+    private static final String ROOT = Application.class.getPackageName();
 
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
 

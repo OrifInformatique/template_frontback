@@ -23,7 +23,7 @@ import org.springframework.restdocs.snippet.Snippet;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import ch.sectioninformatique.template.AuthApplication;
+import ch.sectioninformatique.template.Application;
 import ch.sectioninformatique.template.template.RestDocsSnippets;
 import ch.sectioninformatique.template.template.user.UserDto;
 import ch.sectioninformatique.template.template.user.UserService;
@@ -34,7 +34,7 @@ import ch.sectioninformatique.template.template.user.UserService;
  *
  * Snippets generated here feed the REST Docs section for role endpoints.
  */
-@SpringBootTest(classes = AuthApplication.class)
+@SpringBootTest(classes = Application.class)
 @AutoConfigureMockMvc
 @AutoConfigureRestDocs(outputDir = "target/generated-snippets")
 public class RoleControllerTest {

@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import ch.sectioninformatique.template.template.security.SpringAuthPermissions;
-import ch.sectioninformatique.template.AuthApplication;
+import ch.sectioninformatique.template.Application;
 import ch.sectioninformatique.template.template.RestDocsSnippets;
 import ch.sectioninformatique.template.template.security.UserAuthenticationProvider;
 import ch.sectioninformatique.template.template.security.RoleRepository;
@@ -51,7 +51,7 @@ import ch.sectioninformatique.template.template.user.UserService;
  * Integration tests for {@link ItemController} REST endpoints.
  * Snippets generated here feed the REST Docs section for item endpoints.
  */
-@SpringBootTest(classes = AuthApplication.class)
+@SpringBootTest(classes = Application.class)
 @AutoConfigureMockMvc
 @AutoConfigureRestDocs(outputDir = "target/generated-snippets")
 public class ItemControllerTest {

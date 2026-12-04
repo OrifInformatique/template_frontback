@@ -117,7 +117,7 @@ The template never depends on `app` (checked by the test `TemplateArchitectureTe
 | `template/security`       | Security-related classes: JWT filters, CORS, roles and permissions, authentication management.                                                                                  |
 | `template/user`           | Manages user profiles, roles, and permissions.                                                                                                                                  |
 | `app/security`            | The application's roles and local permissions (`AppRoleDefinitions`, `LocalRoleEnum`, `AppPermissionEnum`).                                                                    |
-| `AuthApplication.java`    | Main Spring Boot entry point containing the `main()` method, in the root package so that component scanning covers `template` and `app`. Run the project from this class.      |
+| `Application.java`    | Main Spring Boot entry point containing the `main()` method, in the root package so that component scanning covers `template` and `app`. Run the project from this class.      |
 
 ---
 
