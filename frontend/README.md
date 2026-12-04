@@ -19,6 +19,14 @@ APP_ROOT=/
 
 _Here, `4000` is the port specified in the `.env` file. If you changed it, also change it in the URL._
 
+## Production build
+
+1. Set `BACKEND_API_URL` to the URL of the production backend, in `.env` or as an environment variable of the build (which takes precedence), e.g. `BACKEND_API_URL=https://my-api.example.ch npm run build`. The build fails if it is missing. Also set `APP_ROOT` if the app is not served from the root of its domain.
+2. Run `npm run build`.
+3. Deploy the content of the `dist` folder. On Apache, its `.htaccess` sends every route to `index.html`.
+
+Only `APP_ROOT` and `BACKEND_API_URL` are compiled into the bundle, which anyone can read: never put a secret in them. The backend must allow the frontend's URL in its `CORS_ALLOWED_ORIGINS`.
+
 # You're done !
 
 You can start coding in the `/src` folder !

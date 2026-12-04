@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "build": "webpack --mode production --env production",
+    "build": "webpack --mode production",
     "serve": "webpack serve",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

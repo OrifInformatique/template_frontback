@@ -3,12 +3,12 @@ import useAuthStore from './authStore';
 
 const api = axios.create({
     withCredentials: true,
-    baseURL: process.env.BACKEND_API_URL || 'http://localhost:8081',
+    baseURL: process.env.BACKEND_API_URL || undefined,
 });
 
 const refreshClient = axios.create({
     withCredentials: true,
-    baseURL: process.env.BACKEND_API_URL || 'http://localhost:8081',
+    baseURL: process.env.BACKEND_API_URL || undefined,
 });
 
 const storeAccessToken = (token) => {
