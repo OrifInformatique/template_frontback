@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, InputText, Textarea,  } from '@orif-informatique/react-components-library';
 
 import { createItem, modifyItem } from "./api/api";
-import { apiErrorMessage } from "../auth/apiError";
+import { apiErrorMessage, logApiError } from "../auth/apiError";
 
 const ItemForm = ({ item, onClose }) => {
     const { t } = useTranslation('items');
@@ -23,7 +23,7 @@ const ItemForm = ({ item, onClose }) => {
             }
             onClose();
         } catch (error) {
-            console.error("Item save failed:", error);
+            logApiError("Item save failed:", error);
             setSaveError(apiErrorMessage(error, t("save_error", "The item could not be saved.")));
         }
     };

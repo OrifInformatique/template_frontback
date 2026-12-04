@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getItems, modifyItem, deleteItem, restoreItem, hardDeleteItem } from './api/api';
 import ItemForm from './itemForm';
 import ItemDetail from './itemDetail';
-import { apiErrorMessage } from '../auth/apiError';
+import { apiErrorMessage, logApiError } from '../auth/apiError';
 import { Button, PopUp, List } from '@orif-informatique/react-components-library';
 import useAuthStore from '../auth/authStore';
 
@@ -68,7 +68,7 @@ const Items = () => {
             await action();
             await fetchItems();
         } catch (err) {
-            console.error("Item action failed:", err);
+            logApiError("Item action failed:", err);
             showRequestError(err, t("action_error", "The action failed."));
         }
     }, [fetchItems, showRequestError, t]);

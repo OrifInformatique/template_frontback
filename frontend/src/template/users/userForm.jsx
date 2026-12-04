@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, InputPassword, InputText, MultiSelect  } from '@orif-informatique/react-components-library';
 
 import { createUser, updateUser, getRoles } from "./api/api";
-import { apiErrorMessage } from "../auth/apiError";
+import { apiErrorMessage, logApiError } from "../auth/apiError";
 
 function UserForm({ user, onClose, onSaved }) {
 const { t } = useTranslation('users');
@@ -32,7 +32,7 @@ useEffect(() => {
             setRoles(mainRoles);
             setAppSpefRole(localRoles);
         } catch (error) {
-            console.error("Roles loading failed:", error);
+            logApiError("Roles loading failed:", error);
             setSaveError(apiErrorMessage(error, t("roles_error", "The roles could not be loaded.")));
         }
     };
@@ -48,17 +48,13 @@ useEffect(() => {
         setPassword(user.password || "");
             setUserRoles(user.mainRole || "USER");
         setUserAppSpefRole(user.appSpecificRoles || [])
-
-        console.log("USER_APP_SPECIFIC_ROLES : " + user.appSpecificRoles)
-
-        console.log("User data loaded into form:", { firstName, lastName, login, password, userRoles, userAppSpefRole });
     }
 }, [user]);
 
 const handleSaveError = (error) => {
     // Backend message, with the invalid fields of a validation error
     setSaveError(apiErrorMessage(error, t("save_error", "The user could not be saved.")));
-    console.error("User save failed:", error.response?.data || error);
+    logApiError("User save failed:", error);
 };
 
 const handleSave = async () => {

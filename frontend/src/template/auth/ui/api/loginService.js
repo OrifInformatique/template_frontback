@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../authStore';
 import api from '../../apiClient';
+import { logApiError } from '../../apiError';
 
 export const useLogin = () => {
     const [showError, setShowError] = useState(false);
@@ -39,10 +40,8 @@ export const useLogin = () => {
             setShowError(false);
 
             navigate(-1); // Navigate back to the previous page after login
-
-            console.log('Logged in — token set:', !!token, 'user set:', !!user);
         } catch (error) {
-            console.error('Erreur lors de la connexion :', error);
+            logApiError('Login failed:', error);
             setShowError(true);
         }
     };

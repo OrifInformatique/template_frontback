@@ -1,5 +1,6 @@
 import useAuthStore from '../../authStore';
 import api from '../../apiClient';
+import { logApiError } from '../../apiError';
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL;
 const AZURE_CALLBACK_PATH = '/azure';
@@ -30,7 +31,7 @@ const getAccessToken = async () => {
         }
         return null;
     } catch (error) {
-        console.error('Error fetching access token:', error);
+        logApiError('Error fetching access token:', error);
         return null;
     }
 };

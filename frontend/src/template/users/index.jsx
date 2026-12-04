@@ -5,7 +5,7 @@ import useAuthStore from '../auth/authStore';
 import { deleteUser, restoreUser, getUsers } from './api/api';
 import { Button, PopUp, List } from '@orif-informatique/react-components-library';
 import UserForm from './userForm';
-import { apiErrorMessage } from '../auth/apiError';
+import { apiErrorMessage, logApiError } from '../auth/apiError';
 
 function UserList() {
 
@@ -26,7 +26,7 @@ function UserList() {
 
                     setUser(response);
                 } catch (error) {
-                    console.error('Error fetching users:', error);
+                    logApiError('Error fetching users:', error);
                     setUser([]);
                     setError(apiErrorMessage(error, t("fetch_error", "Failed to load users.")));
                 }
@@ -39,7 +39,7 @@ function UserList() {
                 await action();
                 await fetchUsers();
             } catch (error) {
-                console.error('User action failed:', error);
+                logApiError('User action failed:', error);
                 setError(apiErrorMessage(error, t("action_error", "The action failed.")));
             }
         };
@@ -73,7 +73,6 @@ function UserList() {
             .filter(([actionKey, action]) => usersPermissions.includes(action.permission))
             .reduce((acc, [actionKey, action]) => {
                 acc[actionKey] = action;
-                console.log(`Action "${actionKey}" is allowed for user with permissions:`, usersPermissions);
                 return acc;
             }, {})
         , [user, actions]);

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { changePassword } from '../api/changePassword';
+import { logApiError } from '../../apiError';
 
 import { Button,
          InputPassword,
@@ -38,7 +39,7 @@ const ChangePassword = () =>
         }
         catch (error)
         {
-            console.error("Change password failed:", error);
+            logApiError("Change password failed:", error);
 
             const status = error.response?.status;
             const fieldErrors = error.response?.data?.fieldErrors;

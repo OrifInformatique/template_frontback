@@ -20,3 +20,24 @@ export const apiErrorMessage = (error, fallback) => {
     }
     return message;
 };
+
+/**
+ * Logs a failed API request to the console.
+ *
+ * Never log the axios error itself: its config holds the request sent,
+ * including its body (passwords at login, password change or user creation)
+ * and its Authorization header. Only the response status and body (the
+ * backend's error) or the error message are logged.
+ *
+ * @param {string} context what failed, e.g. "User save failed:"
+ * @param {Error} error the axios error
+ */
+export const logApiError = (context, error) => {
+    const status = error?.response?.status;
+    const details = error?.response?.data ?? error?.message;
+    if (status) {
+        console.error(context, status, details);
+    } else {
+        console.error(context, details);
+    }
+};
