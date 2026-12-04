@@ -133,7 +133,7 @@ cp target/generated-snippets-html/index.html ../docs/index.html
 
 ## Common commands
 
-From `backend/` with Java 21 and Maven 3.9 on the host, and MariaDB available (Docker or local). Database credentials come from your `.env` (see `env-dist` for local defaults; never reuse those values in production):
+From `backend/` with Java 25 and Maven 3.9 on the host, and MariaDB available (Docker or local). Database credentials come from your `.env` (see `env-dist` for local defaults; never reuse those values in production):
 
 ```bash
 docker compose up -d db

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is a full-stack starter template with a React frontend and a Spring Boot backend, meant to be forked as the base for new applications. It ships with a `user` module (soft-delete, roles/permissions) and an `item` module (a worked CRUD example to copy when adding new domain modules). Authentication itself is **not** implemented here: it is delegated to an external `spring-auth` service (https://github.com/OrifInformatique/spring-auth) that this backend talks to over HTTP/WebClient.
 
 Two independent projects live side by side:
-- `backend/` — Spring Boot 3.5.8 / Java 21 REST API
+- `backend/` — Spring Boot 4.0 / Java 25 REST API
 - `frontend/` — React 19 SPA built with Webpack 5 and Tailwind
 
 ## Common commands

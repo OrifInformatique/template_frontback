@@ -46,8 +46,8 @@ _Illustrates interactions between the frontend and backend modules, as well as t
 
 **Tools & Dependencies:**
 
-- Java / OpenJDK 21
-- Spring Boot 3.5.8
+- Java / OpenJDK 25
+- Spring Boot 4.0
 - Maven 3.9
 - MariaDB 11.4
 - Docker Desktop
