@@ -1,6 +1,7 @@
 package ch.sectioninformatique.template.template.user;
 
 import org.springframework.boot.CommandLineRunner;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +19,7 @@ import java.util.Arrays;
  * The seeder runs after the RoleSeeder (Order(2)) to ensure roles exist before
  * creating users.
  */
+@Slf4j
 @Component
 @Order(2)
 @Profile({ "test" })
@@ -48,9 +50,9 @@ public class TestUserSeeder implements CommandLineRunner {
 	 */
 	@Override
 	public void run(String... args) throws Exception {
-		System.out.println("Starting User Seeding...");
+		log.info("Starting user seeding");
 		loadUserData();
-		System.out.println("User Seeding completed.");
+		log.info("User seeding completed");
 	}
 
 	/**
@@ -110,7 +112,7 @@ public class TestUserSeeder implements CommandLineRunner {
 
 			userRepository.saveAll(Arrays.asList(testUser, testManager, testAdmin, testAdmin2));
 		} else {
-			System.out.println("Users table not empty - Skipping user seeding");
+			log.info("Users table not empty, skipping user seeding");
 		}
 	}
 }

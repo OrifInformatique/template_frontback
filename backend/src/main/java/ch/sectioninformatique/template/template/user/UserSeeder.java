@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import lombok.extern.slf4j.Slf4j;
+
 import ch.sectioninformatique.template.template.auth.AuthClient;
 import ch.sectioninformatique.template.template.auth.CredentialsDto;
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
@@ -19,6 +21,7 @@ import ch.sectioninformatique.template.template.security.MainRoleEnum;
  * The seeder runs after the RoleSeeder (Order(2)) to ensure roles exist before
  * creating users.
  */
+@Slf4j
 @Component
 @Order(2)
 @Profile({ "dev" })
@@ -52,9 +55,9 @@ public class UserSeeder implements CommandLineRunner {
 	 */
 	@Override
 	public void run(String... args) throws Exception {
-		System.out.println("Starting User Seeding...");
+		log.info("Starting user seeding");
 		loadUserData();
-		System.out.println("User Seeding completed.");
+		log.info("User seeding completed");
 	}
 
 	/**
@@ -109,7 +112,7 @@ public class UserSeeder implements CommandLineRunner {
 			userRepository.save(user);
 
 		} else {
-			System.out.println("Users table not empty - Skipping user seeding");
+			log.info("Users table not empty, skipping user seeding");
 		}
 	}
 }
