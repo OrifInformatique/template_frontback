@@ -30,6 +30,8 @@ Template to start developing a new REST API application with Spring Boot.
     - [Run dev environment using docker](#run-dev-environment-using-docker)
     - [Run test environment using docker](#run-test-environment-using-docker)
     - [Do actions from within Docker (CLI)](#do-actions-from-within-docker-cli)
+  - [Database schema (Flyway)](#database-schema-flyway)
+  - [Production deployment (Jelastic)](#production-deployment-jelastic)
   - [What's next ?](#whats-next)
     - [Template and application code](#template-and-application-code)
   - [Microsoft Entra Azure AD oAuth2](#microsoft-entra-azure-ad-oauth2)
@@ -42,12 +44,12 @@ Template to start developing a new REST API application with Spring Boot.
 These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
 
 ### Prerequisites
-The Spring Boot version currently used in this project is 3.3.5.
+The Spring Boot version currently used in this project is 4.0.
 
 The project's environment must contain these tools. Make sure that your Windows or WSL environnment variables contain the path to Java.
 
-- [Java / openJDK 21](https://adoptium.net/fr/temurin/releases/)
-- [Maven 3.9](https://maven.apache.org/docs/history.html)
+- [Java / openJDK 25](https://adoptium.net/fr/temurin/releases/)
+- [Maven 3.9](https://maven.apache.org/docs/history.html), or the Maven wrapper of the project (`./mvnw`, recommended). Maven 3.8.7 and older can't build the project
 - [MariaDB 11.4](https://mariadb.org/mariadb/all-releases/). A MySQL equivalent can also be installed with [Laragon](https://laragon.org/download/)
 
 #### Optionnal
@@ -114,6 +116,46 @@ enter it using the command `docker exec -it <container name> sh`.
 
 You're now using the container's terminal.
 
+## Database schema (Flyway)
+
+The database schema is created and updated by [Flyway](https://documentation.red-gate.com/flyway) migrations, applied when the application starts, in every environment except the tests. Hibernate never changes the schema: it only checks that it matches the entities (`ddl-auto=validate`) and refuses to start otherwise.
+
+- `src/main/resources/db/migration/template` : the template's migrations, versions `V1` to `V999`
+- `src/main/resources/db/migration/app` : the application's migrations, versions `V1000` and up
+
+When you change an entity, add a new migration (e.g. `V1000__add_order_table.sql`). Never modify a migration that has already been applied to a database: Flyway checks their checksums and refuses to start. The tests don't use the migrations: they build the schema from the entities (`create-drop`).
+
+**Dev databases created before Flyway** (by Hibernate `update`) don't start any more ("Found non-empty schema(s) ... but no schema history table"). Recreate them once, the dev data is seeded again at startup :
+
+```bash
+docker compose down -v
+docker compose up
+```
+
+## Production deployment (Jelastic)
+
+In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
+
+1. Build the jar with `./mvnw package` (it runs the tests, which need the test database: use `./mvnw package -DskipTests` to build without them). The jar is `target/spring-template-<version>.jar`.
+2. Create an empty MariaDB database: Flyway creates the schema at the first startup.
+3. Define these environment variables on the Jelastic node (there is no `.env` file in production) :
+
+| Variable | Value |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` (**mandatory**: without it, the `dev` profile is used, which seeds sample data) |
+| `PORT` | Tomcat port (default `8080`) |
+| `SPRING_DATASOURCE_URL` | e.g. `jdbc:mariadb://<host>:3306/<database>` |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
+| `SPRING_AUTH_URL` | Base URL of spring-auth |
+| `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's |
+| `SECURITY_JWT_TOKEN_ACCESS_TOKEN_LIFETIME`, `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` | e.g. `5m`, `30d` |
+| `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
+| `AZURE_LOGIN_URL` | spring-auth Azure login endpoint |
+| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |
+| `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
+
+4. Start the jar with `java -jar spring-template-<version>.jar`.
+
 ## What's next ?
 
 Feel free to explore the code and create your own experiment branch to
@@ -148,23 +190,25 @@ Enter a container with shell
 `docker exec -it <container name> sh`
 
 ### Maven
+Use the Maven wrapper of the project (`./mvnw`, Maven 3.9) rather than an installed `mvn`.
+
 Run the app
-`mvn spring-boot:run`
+`./mvnw spring-boot:run`
 
 Downloads all the dependencies without building or compiling the app
-`mvn dependency:resolve`
+`./mvnw dependency:resolve`
 
 Same as `mvn dependency:resolve` but displays the dependency tree
-`mvn dependency:tree`
+`./mvnw dependency:tree`
 
 Removes the previously built artefacts and .JAR file
-`mvn clean`
+`./mvnw clean`
 
 Build the project into a .JAR file
-`mvn package`
+`./mvnw package`
 
 Check if the project's structure is valid
-`mvn validate`
+`./mvnw validate`
 
 ## Microsoft Entra Azure AD oAuth2
 

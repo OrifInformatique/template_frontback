@@ -14,14 +14,16 @@ Two independent projects live side by side:
 
 ### Backend (`backend/`)
 
+Use the Maven wrapper (`./mvnw`, Maven 3.9): the asciidoctor plugin needs Maven 3.8.8+, an older installed `mvn` fails at `package`.
+
 ```bash
-mvn spring-boot:run                 # run the app
-mvn test                            # run all tests
-mvn test -Dtest=ItemServiceTest     # run a single test class
-mvn test -Dtest=ItemServiceTest#methodName   # run a single test method
-mvn clean                           # remove target/ build artifacts
-mvn package                         # build the .jar (also generates REST Docs via asciidoctor)
-mvn validate                        # sanity-check project structure
+./mvnw spring-boot:run              # run the app
+./mvnw test                         # run all tests
+./mvnw test -Dtest=ItemServiceTest  # run a single test class
+./mvnw test -Dtest=ItemServiceTest#methodName   # run a single test method
+./mvnw clean                        # remove target/ build artifacts
+./mvnw package                      # build the .jar (also generates REST Docs via asciidoctor)
+./mvnw validate                     # sanity-check project structure
 ```
 
 Docker (preferred dev workflow):
@@ -66,6 +68,8 @@ Each domain module generally follows Controller → Service → Repository, e.g.
 - `ItemRepository` (+ `ItemRepositoryImpl` for custom queries) — Spring Data JPA
 - `ItemExceptions` — nested custom exceptions for this domain, thrown from the service and caught by the global handler
 - `ItemBuilder`, `ItemSeeder`, `ItemDto`, `ItemRequestDto` — builder, dev data seeding, response DTO, request DTO (only the client-settable fields)
+
+**Database schema: Flyway, never Hibernate.** Migrations in `resources/db/migration/template` (template, `V1`–`V999`) and `resources/db/migration/app` (application, `V1000`+, `out-of-order` enabled so new template migrations still apply); `ddl-auto=validate` in dev and prod, so any entity change needs a new migration. Tests disable Flyway and use `create-drop`. Never edit an applied migration. Production deploys the jar on Jelastic (not Docker): see `backend/README.md` for the required environment variables.
 
 **`item` is the canonical example module** — when adding a new domain, copy it into a sub-package of `app` (e.g. `app/order`) rather than inventing a new pattern, add its permissions to `app/security/AppPermissionEnum` and grant them in `AppRoleDefinitions` (see `app/app.md`). `user` follows the same shape but is more complex (soft delete + dual role model, see below).
 

@@ -12,6 +12,7 @@ The template never depends on the `app` package (checked by `TemplateArchitectur
     - [AppPermissionEnum.java](#apppermissionenumjava)
 
 - [Adding a domain module](#adding-a-domain-module)
+- [Database migrations](#database-migrations)
 - [Messages](#messages)
 
 
@@ -44,6 +45,11 @@ Copy the template's `item` module (see `template/item/item.md`) into a new sub-p
 1. add its permissions to `AppPermissionEnum` and grant them in `AppRoleDefinitions` and `LocalRoleEnum`,
 2. add its messages in `resources/messages/app/` (see below),
 3. add its top-level path to the frontend dev server proxy (`pathFilter` in `frontend/webpack.config.js`).
+4. add a Flyway migration creating its tables (see below).
+
+## Database migrations
+
+The schema is managed by Flyway, Hibernate only validates it. The application's migrations go in `resources/db/migration/app`, numbered from `V1000` (e.g. `V1000__create_orders.sql`): versions `V1` to `V999` are reserved for the template's migrations (`resources/db/migration/template`), which are applied even when they come after the application's ones (`spring.flyway.out-of-order=true`). Never modify a migration once it has been applied: add a new one.
 
 
 ## Messages

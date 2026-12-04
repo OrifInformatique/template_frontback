@@ -610,7 +610,7 @@ The method performs two deletion operations.
 
 ```java
 entityManager.createNativeQuery(
-    "DELETE FROM users_app_specific_roles WHERE users_app_specifique_id = :id")
+    "DELETE FROM users_app_specific_roles WHERE user_id = :id")
     .setParameter("id", id)
     .executeUpdate();
 ```
