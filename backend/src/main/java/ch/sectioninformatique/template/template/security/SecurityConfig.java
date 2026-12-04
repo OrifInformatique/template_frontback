@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,10 +15,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 import lombok.extern.slf4j.Slf4j;
-import java.util.Arrays;
 
 /**
  * Security configuration class for the application.
@@ -67,6 +67,14 @@ public class SecurityConfig {
     private @Lazy JwtAuthFilter jwtAuthFilter;
 
     /**
+     * CORS configuration of the API, defined in {@link WebConfig}. Injected by
+     * name: Spring MVC's HandlerMappingIntrospector is a CorsConfigurationSource too.
+     */
+    @Autowired
+    @Qualifier("corsConfigurationSource")
+    private CorsConfigurationSource corsConfigurationSource;
+
+    /**
      * Configures the security filter chain with all necessary security settings.
      * This method:
      * - Sets up exception handling with custom entry point
@@ -109,15 +117,10 @@ public class SecurityConfig {
                     securityContext.securityContextRepository(new RequestAttributeSecurityContextRepository());
                 })
                 .cors(cors -> {
+                    // Same configuration as the CORS filter: the corsConfigurationSource
+                    // bean of WebConfig (origins from CORS_ALLOWED_ORIGINS)
                     log.debug("Configuring CORS");
-                    cors.configurationSource(request -> {
-                        var corsConfig = new CorsConfiguration();
-                        corsConfig.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://localhost:4000", "http://localhost:8080"));
-                        corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-                        corsConfig.setAllowedHeaders(Arrays.asList("*"));
-                        corsConfig.setAllowCredentials(true);
-                        return corsConfig;
-                    });
+                    cors.configurationSource(corsConfigurationSource);
                 })
                 .authorizeHttpRequests(requests -> {
                     log.debug("Configuring HTTP request authorization rules");

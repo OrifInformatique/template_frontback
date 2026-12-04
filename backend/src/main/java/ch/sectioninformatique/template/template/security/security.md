@@ -263,13 +263,7 @@ The security context, however, is never stored in the session: it is kept for th
 
 ### CORS
 
-The configuration allows requests from :
-
-* `http://localhost:3000`,
-* `http://localhost:4000`,
-* `http://localhost:8080`
-
-It allows `GET`, `POST`, `PUT`, `DELETE`, and `OPTIONS` requests, accepts all headers, and allows credentials.
+The filter chain uses the `corsConfigurationSource` bean defined in `WebConfig` (see [corsFilter()](#corsfilter)), so the CORS filter and Spring Security apply the same configuration.
 
 ### Authorization
 
@@ -475,20 +469,23 @@ It contains :
 
 ### `corsFilter()`
 
-Creates and configures the application's CORS filter.
+Creates the application's CORS filter, which applies the `corsConfigurationSource()` bean. Spring Security uses the same bean (see [CORS](#cors)).
 
-It allows requests from :
+It allows requests from the origins listed in the `CORS_ALLOWED_ORIGINS` environment variable (comma-separated, set in `.env`). When the variable is missing or empty, it allows the local dev servers :
 
 * `http://localhost:8080`,
 * `http://localhost:3000`,
 * `http://localhost:4000`
+
+In production, set `CORS_ALLOWED_ORIGINS` to the frontend URL(s).
 
 It allows the following HTTP methods :
 
 * `GET`,
 * `POST`,
 * `PUT`,
-* `DELETE`
+* `DELETE`,
+* `OPTIONS`
 
 It also allows the `Authorization`, `Content-Type`, and `Accept` headers and supports credentials.
 
