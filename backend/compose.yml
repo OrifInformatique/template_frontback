@@ -1,6 +1,6 @@
-# Don't forget to run 
-# `docker compose up` with `ENVIRONMENT=base` set in `.env`
-# the first time you run this project!"
+# Dev and test environments only: production deploys the jar on Jelastic.
+# Set ENVIRONMENT (dev or test) in `.env`, and run `docker compose build`
+# each time you change it.
 
 services:
   app:

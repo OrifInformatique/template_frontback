@@ -56,7 +56,7 @@ root.render(
                         element={<Admin />}
                     >
                         <Route path="users" element={<UserList />} />
-                        // You can add more admin routes here for other admin pages
+                        {/* You can add more admin routes here for other admin pages */}
                     </Route>
 
                     <Route
