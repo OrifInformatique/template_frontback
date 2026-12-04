@@ -27,6 +27,12 @@ DB_PASSWORD=pwd
 # If you are on Linux, use the docker-compose service name : http://spring-auth-dev:8080
 SPRING_AUTH_URL=http://host.docker.internal:8080
 
+# Origins (frontend URLs) allowed to call this API, comma-separated.
+# Leave empty to allow the local dev servers (http://localhost:8080,
+# http://localhost:3000, http://localhost:4000). In production, set the
+# frontend URL(s), e.g. https://my-app.example.ch
+CORS_ALLOWED_ORIGINS=
+
 # URL to call for Azure login, which should point to the spring-auth Azure login endpoint.
 AZURE_LOGIN_URL=http://localhost:8080/oauth2/login/azure
 

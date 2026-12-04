@@ -31,6 +31,7 @@ Template to start developing a new REST API application with Spring Boot.
     - [Run test environment using docker](#run-test-environment-using-docker)
     - [Do actions from within Docker (CLI)](#do-actions-from-within-docker-cli)
   - [What's next ?](#whats-next)
+    - [Template and application code](#template-and-application-code)
   - [Microsoft Entra Azure AD oAuth2](#microsoft-entra-azure-ad-oauth2)
   - [Commands cheat-sheet](#commands-cheat-sheet)
     - [Simplified sequence diagram](#simplified-sequence-diagram)
@@ -72,6 +73,7 @@ This file is used by Docker to configure the containers. The environment variabl
 - The environment (dev, test or prod)
 - The port to use for the Spring Boot app container
 - The dev or test database URL and credentials. Prod database informations should only be defined as environment variables in the production environment
+- The origins (frontend URLs) allowed to call the API (`CORS_ALLOWED_ORIGINS`, comma-separated). Leave it empty to allow the local dev servers; set it to the frontend URL(s) in production
 
 #### `application.properties` files
 These files are used by Spring Boot to configure the application. They can contain hard code values or use environment variables as values.
@@ -118,6 +120,15 @@ Feel free to explore the code and create your own experiment branch to
 learn about Spring Boot !
 
 The item module is here as an example of how to create your own modules.
+
+### Template and application code
+
+The Java code is split in two packages under `ch.sectioninformatique.template` :
+
+- `template` → the code shared by every application forked from this template (auth, users, roles, security, errors, the `item` example...). **Don't modify it in an application**: it is updated from the template.
+- `app` → what each application adapts: its roles and permissions (`app/security`), its own domain modules, and its messages (`resources/messages/app/`).
+
+The template never depends on `app` (checked by `TemplateArchitectureTest`). To add a domain module, copy `template/item` into a sub-package of `app`, as explained in [app.md](src/main/java/ch/sectioninformatique/template/app/app.md).
 
 ## Commands cheat-sheet
 

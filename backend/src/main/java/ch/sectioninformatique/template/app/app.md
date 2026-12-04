@@ -1,152 +1,53 @@
 # APP PACKAGE
 
+The `app` package holds everything an application forked from this template adapts. The `template` package, on the other hand, is never modified in an application: it is updated from the template.
+
+The template never depends on the `app` package (checked by `TemplateArchitectureTest`). When the template needs something from the application, it declares an interface that the application implements here.
+
 ## Table of Contents
-- [Errors](#errors)
-    - [ErrorResponse.java](#errorresponsejava)
-    - [ErrorResponseWriter.java](#errorresponsewriterjava)
-- [Exceptions](#exceptions)
-    - [AppException.java](#appexceptionjava)
-    - [AppMessageKeyException.java](#appmessagekeyexceptionjava)
-    - [GlobalExceptionHandler.java](#globalexceptionhandlerjava)
-    - [MessageKeyProvider.java](#messagekeyproviderjava)
-        - [getMessageKey()](#getmessagekey)
-        - [getMessageArgs()](#getmessageargs)
-        - [NO_ARGS](#no_args)
+- [security](#security)
 
-## *Errors*
-### ErrorResponse.java
+    - [AppRoleDefinitions.java](#approledefinitionsjava)
+    - [LocalRoleEnum.java](#localroleenumjava)
+    - [AppPermissionEnum.java](#apppermissionenumjava)
 
-`ErrorResponse` is the body of **every** error response of the API, whatever
-component produces it: `GlobalExceptionHandler`, the JWT filter, the
-authentication entry point and the access denied handler (through
-`ErrorResponseWriter`). It is the same structure as spring-auth's, so clients
-only have one error format to handle.
-
-It contains :
-
-* `timestamp` : when the error occurred (ISO-8601 UTC instant)
-* `status` : HTTP status code
-* `error` : HTTP reason phrase (e.g. `Unauthorized`)
-* `message` : localized, human-readable message
-* `fieldErrors` : validation messages keyed by field name, **only present on validation errors** (`@JsonInclude(NON_NULL)`)
-
-```json
-{
-  "timestamp": "2026-11-20T15:23:02.338Z",
-  "status": 401,
-  "error": "Unauthorized",
-  "message": "Invalid or missing authentication token"
-}
-```
-
-Clients never receive a stack trace, a parser message or another
-implementation detail: messages always come from the i18n bundles.
-
-### ErrorResponseWriter.java
-
-`ErrorResponseWriter` writes an `ErrorResponse` directly to the servlet response.
-
-It is used by the components running before Spring MVC (`JwtAuthFilter`,
-`UserAuthenticationEntryPoint`, `CustomAccessDeniedHandler`), where
-`@ExceptionHandler` methods do not apply. Its `write(request, response, status,
-messageKey)` method resolves the message in the language of the request: the
-`lang` parameter if given, otherwise the application's `LocaleResolver`
-(`Accept-Language` header).
-
----
-## *Exceptions*
-### AppException.java
-
-`AppException` is the base exception class used for application-specific errors.
-
-It extends `RuntimeException` and stores the HTTP status that should be returned when the exception is handled by the API.
-
-It contains :
-
-* `status`
-
-The `status` field contains the HTTP status associated with the error.
-
-The `getStatus()` method returns this status so it can be used when creating the HTTP response.
-
-Other application exceptions can extend `AppException` to provide a specific HTTP status for their errors.
-
----
-
-### AppMessageKeyException.java
-
-`AppMessageKeyException` is a generic application exception used when an error needs a specific message key and optional arguments.
-
-It extends `AppException` and implements `MessageKeyProvider`.
-
-It contains :
-
-* `messageKey`,
-* `messageArgs`
-
-The `messageKey` identifies the translated error message that should be displayed.
-
-The `messageArgs` contains optional values used to format the translated message.
-
-The `getMessageKey()` and `getMessageArgs()` methods provide the message key and its arguments to the error handling system.
-
-The exception also inherits the HTTP status from `AppException`.
+- [Adding a domain module](#adding-a-domain-module)
+- [Messages](#messages)
 
 
----
+## security
 
-### GlobalExceptionHandler.java
+### *AppRoleDefinitions.java*
 
-`GlobalExceptionHandler` is a centralized exception handler for the application.
+`AppRoleDefinitions` implements the template's `RoleDefinitions` interface. It defines :
 
-It uses `@ControllerAdvice` to catch exceptions from all controllers and answer
-them with an `ErrorResponse`. Messages are translated with `MessageSource`
-according to the current locale.
+* the **local** permissions granted by each main role (`USER`, `MANAGER`, `ADMIN`, owned by `spring-auth`). Their **global** permissions (e.g. `user:read`) come from `spring-auth` in the JWT and must not be repeated here;
+* the list of local roles, taken from `LocalRoleEnum`.
 
-| Exception | Status | Message |
-|---|---|---|
-| `AppException` | the exception's status | its message key and arguments (`MessageKeyProvider`), otherwise `error.unexpected` |
-| `AccessDeniedException` (`@PreAuthorize`) | `403` | `error.accessDenied` |
-| `MethodArgumentNotValidException` (`@Valid`) | `400` | `error.validation.failed`, plus `fieldErrors` |
-| `HttpMessageNotReadableException` (malformed JSON) | `400` | `error.json.malformed` (the parser's message is not exposed) |
-| `HttpMediaTypeNotSupportedException` | `415` | `error.mediaTypeNotSupported` |
-| `HttpRequestMethodNotSupportedException` | `405` | `error.methodNotSupported` |
-| `MissingServletRequestParameterException` | `400` | `error.missingParameter` |
-| `MissingRequestHeaderException` | `400` | `error.missingHeader` |
-| `MissingRequestCookieException` (refresh token) | `401` | `security.refresh.missing` |
-| `MethodArgumentTypeMismatchException` | `400` | `error.parameter.invalid` (with the accepted values of enum parameters) |
-| `NoHandlerFoundException`, `NoResourceFoundException` | `404` | `error.resourceNotFound` |
-| any other exception | `500` | `error.unexpected` (logged; authentication exceptions are rethrown to Spring Security) |
+### *LocalRoleEnum.java*
 
----
+`LocalRoleEnum` declares the **local roles**, which exist only in this application (e.g. `LOCAL_MANAGER`). Each one has a description and a set of permissions. They are seeded into the `roles` table on startup and assigned to users as `appSpecificRoles`.
 
-### MessageKeyProvider.java
+To add a local role, add a constant here.
 
-`MessageKeyProvider` is an interface used by exceptions to provide a message key and optional arguments for localized error messages.
+### *AppPermissionEnum.java*
 
-It allows the global exception handler to retrieve the correct translated message.
+`AppPermissionEnum` declares the permissions of the application's own modules (e.g. `ORDER_READ("order:read")`). It is empty in the template.
 
-It contains :
-
-* `getMessageKey()`,
-* `getMessageArgs()`,
-* `NO_ARGS`
-
-### `getMessageKey()`
-
-Returns the key used to find the corresponding translated message in the application's message files.
-
-### `getMessageArgs()`
-
-Returns optional arguments used to format the translated message.
-
-By default, it returns an empty array through `NO_ARGS`.
-
-### `NO_ARGS`
-
-A shared empty `Object` array used when an exception does not require any message arguments.
-
-Classes implementing `MessageKeyProvider` can override `getMessageArgs()` when their translated message requires additional values.
+The permissions can then be granted to roles in `AppRoleDefinitions` and `LocalRoleEnum`, together with the template's permissions (`PermissionEnum`, e.g. `ITEM_READ`), and checked in the controllers with `@PreAuthorize("hasAuthority('order:read')")`.
 
 
----
+## Adding a domain module
+
+Copy the template's `item` module (see `template/item/item.md`) into a new sub-package of `app` (e.g. `app/order`), then :
+
+1. add its permissions to `AppPermissionEnum` and grant them in `AppRoleDefinitions` and `LocalRoleEnum`,
+2. add its messages in `resources/messages/app/` (see below),
+3. add its top-level path to the frontend dev server proxy (`pathFilter` in `frontend/webpack.config.js`).
+
+
+## Messages
+
+The application's messages go in `resources/messages/app/messages_{en,fr}.properties`, or in per-domain sub-folders (e.g. `messages/app/order/messages_en.properties`). Every bundle under `messages/` is loaded automatically.
+
+A key also defined by the template (`messages/template/...`) takes the value given in `messages/app/`: this is how an application adapts a template message without modifying the template's files.
