@@ -13,12 +13,13 @@
       - [1.4.1 `main`](#141-main)
       - [1.4.2 `test`](#142-test)
     - [1.5 Main Java Modules (`main/java`)](#15-main-java-modules-mainjava)
-    - [1.6 Auth Module (`main/java/auth`)](#16-auth-module-mainjavaauth)
-    - [1.7 User Module (`main/java/user`)](#17-user-module-mainjavauser)
-    - [1.8 Security Module (`main/java/security`)](#18-security-module-mainjavasecurity)
-    - [1.9 Error and Exception Management (`main/java/app`)](#19-error-and-exception-management-mainjavaapp)
-    - [1.10 Item Module (`main/java/item`)](#110-item-module-mainjavaitem)
-    - [1.11 Localization and Messages (`main/java/config` + `resources/messages`)](#111-localization-and-messages-mainjavaconfig--resourcesmessages)
+    - [1.6 Auth Module (`main/java/template/auth`)](#16-auth-module-mainjavatemplateauth)
+    - [1.7 User Module (`main/java/template/user`)](#17-user-module-mainjavatemplateuser)
+    - [1.8 Security Module (`main/java/template/security`)](#18-security-module-mainjavatemplatesecurity)
+    - [1.9 Error and Exception Management (`main/java/template/common`)](#19-error-and-exception-management-mainjavatemplatecommon)
+    - [1.10 Item Module (`main/java/template/item`)](#110-item-module-mainjavatemplateitem)
+    - [1.11 Localization and Messages (`main/java/template/config` + `resources/messages`)](#111-localization-and-messages-mainjavatemplateconfig--resourcesmessages)
+    - [1.12 Application Package (`main/java/app`)](#112-application-package-mainjavaapp)
   - [2. Today's Branch Updates (2026-03-10)](#2-todays-branch-updates-2026-03-10)
   - [Related Documentation](#related-documentation)
 
@@ -100,19 +101,27 @@ Contains test classes for unit and integration tests.
 
 ### 1.5 Main Java Modules (`main/java`)
 
+The code is split in two packages under `ch.sectioninformatique.template`:
+
+- **`template`** – code shared by every application forked from this template. It is **never modified** in an application, only updated from the template.
+- **`app`** – what each application adapts (its roles and permissions, its own domain modules, see [1.12](#112-application-package-mainjavaapp)).
+
+The template never depends on `app` (checked by the test `TemplateArchitectureTest`): when it needs something from the application, it declares an interface that `app` implements (e.g. `RoleDefinitions`).
+
 | Module                    | Responsibility                                                                                                                                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`                     | Global error and exception handling used throughout the application.                                                                                                             |
-| `auth`                    | Handles authorization processes such as login and registration; controllers delegate to the [`spring-auth`](https://github.com/OrifInformatique/spring-auth) service via `AuthClient`. |
-| `config`                  | Cross-cutting configuration including locale resolution, message source registration, and validation message integration.                                                      |
-| `item`                    | Manages stock and inventory functionalities (CRUD with security guards).                                                                                                       |
-| `security`                | Security-related classes: JWT filters, password encoding, and authentication management.                                                                                         |
-| `user`                    | Manages user profiles, roles, and permissions.                                                                                                                                  |
-| `AuthApplication.java`    | Main Spring Boot entry point containing the `main()` method. Run the project from this class.                                                                                   |
+| `template/common`         | Global error and exception handling used throughout the application.                                                                                                             |
+| `template/auth`           | Handles authorization processes such as login and registration; controllers delegate to the [`spring-auth`](https://github.com/OrifInformatique/spring-auth) service via `AuthClient`. |
+| `template/config`         | Cross-cutting configuration including locale resolution, message source registration, and validation message integration.                                                      |
+| `template/item`           | Worked CRUD example (with security guards), to copy into `app` when adding a domain module.                                                                                    |
+| `template/security`       | Security-related classes: JWT filters, CORS, roles and permissions, authentication management.                                                                                  |
+| `template/user`           | Manages user profiles, roles, and permissions.                                                                                                                                  |
+| `app/security`            | The application's roles and local permissions (`AppRoleDefinitions`, `LocalRoleEnum`, `AppPermissionEnum`).                                                                    |
+| `AuthApplication.java`    | Main Spring Boot entry point containing the `main()` method, in the root package so that component scanning covers `template` and `app`. Run the project from this class.      |
 
 ---
 
-### 1.6 Auth Module (`main/java/auth`)
+### 1.6 Auth Module (`main/java/template/auth`)
 
 ```mermaid
 sequenceDiagram
@@ -230,7 +239,7 @@ _Sequence Diagram showing an example of the refresh token workflow._
 
 ---
 
-### 1.7 User Module (`main/java/user`)
+### 1.7 User Module (`main/java/template/user`)
 
 ```mermaid
 classDiagram
@@ -244,18 +253,13 @@ classDiagram
         +boolean deleted
         +MainRoleEnum mainRole
         +Set<Role> appSpecificRoles
-        +Collection<GrantedAuthority> getAuthorities()
-        +String getPassword()
         +String getUsername()
-        +boolean isAccountNonExpired()
-        +boolean isAccountNonLocked()
-        +boolean isCredentialsNonExpired()
         +boolean isEnabled()
     }
 
     class Role {
         +long id
-        +LocalRoleEnum name
+        +String name
         +String description
         +Date createdAt
         +Date updatedAt
@@ -283,10 +287,10 @@ classDiagram
     }
 
     class UserMapper {
-        <<interface>>
+        <<abstract>>
+        #RoleService roleService
         +UserDto toUserDto(User user)
-        +User registerDtoToUser(RegisterDto registerDto)
-        +User signUpToUser(RegisterDto registerDto)
+        +User signUpToUser(RegisterDto registerDto, Long userId)
         +List~String~ authoritiesToPermissions(Collection~GrantedAuthority~ authorities)
     }
 
@@ -296,7 +300,6 @@ classDiagram
     UserMapper ..> User : uses
     UserMapper ..> UserDto : creates
     UserMapper ..> RegisterDto : uses
-    User ..|> UserDetails
 ```
 
 _Class Diagram showing the `User`, `Role`, `UserDto`, and `RegisterDto` structure._
@@ -366,7 +369,7 @@ _Sequence Diagram showing an example of the user management flow._
 
 ---
 
-### 1.8 Security Module (`main/java/security`)
+### 1.8 Security Module (`main/java/template/security`)
 
 ```mermaid
 sequenceDiagram
@@ -414,22 +417,25 @@ _Sequence Diagram showing JWT authentication and request handling flow._
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `CustomAccessDeniedHandler.java`    | Handles authenticated-but-forbidden requests (403) with localized error messages. |
 | `JwtAuthFilter.java`                | Authentication filter that processes tokens for incoming requests. |
-| `PermissionEnum.java`               | Enumeration defining available permissions.                        |
-| `MainRoleEnum.java`                 | Read-only mirror of the main roles (USER, MANAGER, ADMIN) owned by `spring-auth`; not persisted, used to resolve authorities from the JWT `mainRole` claim. |
-| `LocalRoleEnum.java`                | Enumeration of the local roles defined only in this app (e.g. LOCAL_MANAGER) and their permissions. |
-| `Role.java`                         | Entity for a **local** role row (`roles` table); its `name` is a `LocalRoleEnum`. |
+| `Permission.java`                   | Interface of a local permission (`getPermission()`, e.g. `item:read`). |
+| `PermissionEnum.java`               | The template's local permissions (`item:*`). The global ones (`user:*`) come from `spring-auth` in the JWT and are never listed locally. |
+| `MainRoleEnum.java`                 | Read-only mirror of the main roles (USER, MANAGER, ADMIN) owned by `spring-auth`; not persisted, read from the JWT `mainRole` claim. |
+| `LocalRole.java`                    | Interface of a local role (name, description, permissions), implemented by the application's `LocalRoleEnum`. |
+| `RoleDefinitions.java`              | Interface through which the application defines the local permissions of each main role and its local roles (implemented by `app/security/AppRoleDefinitions`). |
+| `Role.java`                         | Entity for a **local** role row (`roles` table); its `name` is the name of a `LocalRole`. |
 | `RoleRepository.java`               | Interface for database operations related to local roles.          |
-| `RoleSeeder.java`                   | Seeds the database with every `LocalRoleEnum` role on startup.     |
+| `RoleSeeder.java`                   | Seeds the database with every local role of `RoleDefinitions` on startup. |
+| `RoleService.java`                  | `GET /roles` view, and resolution of a user's local authorities (`authoritiesOf`) from `RoleDefinitions`. |
 | `SecurityConfig.java`               | Security configuration defining the filter chain and access rules. |
 | `SecurityExceptions.java`           | Container class for security-specific custom exceptions.           |
 | `UserAuthenticationEntryPoint.java` | Handles unauthenticated access (401) with i18n-aware JSON error responses. |
 | `UserAuthenticationProvider.java`   | Authentication provider for validating JWT access tokens.          |
 | `WebClientConfig.java`              | Configuration for WebClient used in inter-service communication.   |
-| `WebConfig.java`                    | Web configuration for general web-related settings.                |
+| `WebConfig.java`                    | Web configuration, including the CORS configuration shared with `SecurityConfig` (allowed origins from `CORS_ALLOWED_ORIGINS`). |
 
 ---
 
-### 1.9 Error and Exception Management (`main/java/app`)
+### 1.9 Error and Exception Management (`main/java/template/common`)
 
 | File                                   | Description                                                |
 | -------------------------------------- | ---------------------------------------------------------- |
@@ -442,7 +448,7 @@ _Sequence Diagram showing JWT authentication and request handling flow._
 
 ---
 
-### 1.10 Item Module (`main/java/item`)
+### 1.10 Item Module (`main/java/template/item`)
 
 | File                        | Description                                                                |
 | --------------------------- | -------------------------------------------------------------------------- |
@@ -456,18 +462,19 @@ _Sequence Diagram showing JWT authentication and request handling flow._
 
 ---
 
-### 1.11 Localization and Messages (`main/java/config` + `resources/messages`)
+### 1.11 Localization and Messages (`main/java/template/config` + `resources/messages`)
 
 | File / Path | Description |
 | ----------- | ----------- |
 | `config/LocaleConfig.java` | Registers `MessageSource`, locale resolver (default `fr-FR`), validator integration, and `lang` query-param locale switch interceptor. |
-| `resources/messages/app/messages_{en,fr}.properties` | App-level and generic API message keys (`error.*`, validation fallback, etc.). |
-| `resources/messages/auth/messages_{en,fr}.properties` | Authentication and registration related messages. |
-| `resources/messages/item/messages_{en,fr}.properties` | Item domain messages (not found, unauthorized operations). |
-| `resources/messages/security/messages_{en,fr}.properties` | Security/authentication/authorization error messages. |
-| `resources/messages/user/messages_{en,fr}.properties` | User domain messages (lookup, role operations, deletion). |
+| `resources/messages/template/common/messages_{en,fr}.properties` | Generic API message keys (`error.*`, validation fallback, etc.). |
+| `resources/messages/template/auth/messages_{en,fr}.properties` | Authentication and registration related messages. |
+| `resources/messages/template/item/messages_{en,fr}.properties` | Item domain messages (not found, unauthorized operations). |
+| `resources/messages/template/security/messages_{en,fr}.properties` | Security/authentication/authorization error messages. |
+| `resources/messages/template/user/messages_{en,fr}.properties` | User domain messages (lookup, role operations, deletion). |
+| `resources/messages/app/messages_{en,fr}.properties` | The application's messages (empty in the template); may also be split in per-domain sub-folders. |
 
-> **Current structure note:** Message bundles are now organized per domain under `resources/messages/<domain>/` instead of a single flat `messages.properties` file.
+> **Structure note:** Message bundles are organized per domain under `resources/messages/template/<domain>/` (template, never modified in an application) and `resources/messages/app/` (application). Every bundle under `messages/` is loaded automatically. The `app` bundles are looked up first, so an application overrides a template message by defining the same key.
 
 ```mermaid
 sequenceDiagram
@@ -476,7 +483,7 @@ sequenceDiagram
     participant Service
     participant GlobalExceptionHandler
     participant MessageSource
-    participant MessageBundle as messages/<domain>/messages_{lang}.properties
+    participant MessageBundle as messages/{app,template/<domain>}/messages_{lang}.properties
 
     Client->>Controller: Request with lang=fr
     Controller->>Service: Execute business action
@@ -490,6 +497,21 @@ sequenceDiagram
 ```
 
 _Sequence Diagram showing how message keys become localized API errors._
+
+---
+
+### 1.12 Application Package (`main/java/app`)
+
+Everything an application adapts. See `app/app.md` for details.
+
+| File / Path | Description |
+| ----------- | ----------- |
+| `security/AppRoleDefinitions.java` | Implements `RoleDefinitions`: local permissions of each main role, and the list of local roles. |
+| `security/LocalRoleEnum.java` | The application's local roles (e.g. `LOCAL_MANAGER`), seeded into the `roles` table. |
+| `security/AppPermissionEnum.java` | The application's own permissions (empty in the template). |
+| `resources/messages/app/` | The application's messages, overriding the template's ones with the same key. |
+
+To add a domain module, copy `template/item` into a sub-package of `app` (e.g. `app/order`), add its permissions to `AppPermissionEnum` and grant them in `AppRoleDefinitions`, then add its messages in `resources/messages/app/`.
 
 ---
 

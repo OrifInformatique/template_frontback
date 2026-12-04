@@ -32,7 +32,7 @@ docker compose up -d     # same, detached
 docker exec -it <container name> sh   # shell into a running container
 ```
 
-Setup: copy `env-dist` → `.env` and `application.properties-dist` → `application.properties` (both are gitignored; never edit the `-dist` originals). `.env` controls `ENVIRONMENT` (dev/test/prod), the Tomcat port, DB URLs/credentials, the `spring-auth` base URL, Azure OAuth2 URLs, and JWT secret/lifetimes.
+Setup: copy `env-dist` → `.env` and `application.properties-dist` → `application.properties` (both are gitignored; never edit the `-dist` originals). `.env` controls `ENVIRONMENT` (dev/test/prod), the Tomcat port, DB URLs/credentials, the `spring-auth` base URL, Azure OAuth2 URLs, JWT secret/lifetimes, and the CORS allowed origins (`CORS_ALLOWED_ORIGINS`, comma-separated; empty = the local dev servers).
 
 ### Frontend (`frontend/`)
 
@@ -50,9 +50,16 @@ There is no configured test runner or linter in `frontend/package.json` — don'
 
 ## Architecture
 
-### Backend: layered, module-per-domain
+### Backend: `template` vs `app`, layered, module-per-domain
 
-Code lives under `ch.sectioninformatique.template`, one package per domain (`user`, `item`, `auth`, `security`, `app`, `config`). Entry point: `AuthApplication.java` (run this class, not a differently-named `*Application`). Each domain module generally follows Controller → Service → Repository, e.g. for `item`:
+Code under `ch.sectioninformatique.template` is split in two packages with different ownership, like the frontend:
+
+- `template/` — shared by every application forked from this template, **never modified in client apps**: `auth`, `common` (errors/exceptions), `config`, `item` (the CRUD example), `security`, `user`.
+- `app/` — what each application adapts: `app/security` (its roles and local permissions, see below), its own domain modules, and its messages.
+
+The template **never imports** `app` (enforced by `TemplateArchitectureTest`, ArchUnit): when the template needs something from the application, it declares an interface in `template` that `app` implements (e.g. `RoleDefinitions`). Entry point: `AuthApplication.java`, in the root package so component scanning covers both (run this class, not a differently-named `*Application`). Paths below without a prefix are relative to `template/`.
+
+Each domain module generally follows Controller → Service → Repository, e.g. for `item`:
 
 - `ItemController` — `@RestController`, endpoints guarded with `@PreAuthorize("hasAuthority('item:read')")` etc.
 - `ItemService` — business logic, authorization checks against the authenticated user (author-or-admin ownership checks), talks to repositories
@@ -60,7 +67,7 @@ Code lives under `ch.sectioninformatique.template`, one package per domain (`use
 - `ItemExceptions` — nested custom exceptions for this domain, thrown from the service and caught by the global handler
 - `ItemBuilder`, `ItemSeeder`, `ItemDto`, `ItemRequestDto` — builder, dev data seeding, response DTO, request DTO (only the client-settable fields)
 
-**`item` is the canonical example module** — when adding a new domain, copy its shape rather than inventing a new pattern. `user` follows the same shape but is more complex (soft delete + dual role model, see below).
+**`item` is the canonical example module** — when adding a new domain, copy it into a sub-package of `app` (e.g. `app/order`) rather than inventing a new pattern, add its permissions to `app/security/AppPermissionEnum` and grant them in `AppRoleDefinitions` (see `app/app.md`). `user` follows the same shape but is more complex (soft delete + dual role model, see below).
 
 ### Auth is delegated, not implemented locally
 
@@ -70,12 +77,16 @@ Azure OAuth2 login is a three-party redirect dance (Frontend ↔ this Backend �
 
 ### Roles and permissions
 
-Roles come in **two clearly separated kinds**, each with its own enum. Both enums map every constant to a fixed `EnumSet<PermissionEnum>` (`security/PermissionEnum`, e.g. `item:read`, `user:write`) and expose `getGrantedAuthorities()`, which yields `ROLE_*` plus the individual permission strings. Controllers authorize with `@PreAuthorize("hasAuthority('item:write')")`-style expressions, sometimes combined with `hasRole(...)`.
+Roles come in **two clearly separated kinds**. Each role grants `ROLE_*` plus a set of **local** permissions (`security/Permission` interface, e.g. `item:read`), resolved by `security/RoleService.authoritiesOf(...)`. Controllers authorize with `@PreAuthorize("hasAuthority('item:write')")`-style expressions, sometimes combined with `hasRole(...)`.
 
-- `security/MainRoleEnum` (USER, MANAGER, ADMIN) — the **main roles**, defined and managed by the external `spring-auth` service. They are **not** persisted here: they arrive in the JWT `mainRole` claim. Their **global** permissions (`user:*`, plus `ROLE_*`) come from spring-auth in the JWT `permissions` claim; this enum only lists the **local** permissions (e.g. `item:*`) each main role gets in this app. `UserAuthenticationProvider.validateToken` merges both. In tests, `SpringAuthPermissions.grant(dto)` simulates the spring-auth claim before `createToken`. On `User`, `mainRole` is a plain `@Enumerated` column (no FK), synced from the token by `UserService.updateMainRole` and changed globally through `PUT /users/{id}` (`AuthClient.changeMainRole`).
-- `security/LocalRoleEnum` (LOCAL_MANAGER, + whatever a fork adds) — the **local roles**, defined only in this app. These are the ones persisted in the `roles` table via the `Role` entity (seeded by `RoleSeeder`) and assigned to users as `Set<Role> appSpecificRoles`, set purely against the local DB through `PUT /users/{id}` (`appSpecificRoles`).
+The template reads the application's roles only through `security/RoleDefinitions`, implemented by `app/security/AppRoleDefinitions`. Permission enums: `security/PermissionEnum` (the template's, `item:*`) and `app/security/AppPermissionEnum` (the application's). The **global** permissions (`user:*`) are deliberately in neither: they are owned by spring-auth and must never be granted locally.
 
-Don't conflate the two: a new local role goes in `LocalRoleEnum` (and is auto-seeded); the main-role vocabulary is owned by `spring-auth`, so `MainRoleEnum` only mirrors it.
+- `security/MainRoleEnum` (USER, MANAGER, ADMIN) — the **main roles**, defined and managed by the external `spring-auth` service. They are **not** persisted here: they arrive in the JWT `mainRole` claim. Their **global** permissions (`user:*`, plus `ROLE_*`) come from spring-auth in the JWT `permissions` claim; the **local** permissions (e.g. `item:*`) each main role gets in this app are defined in `AppRoleDefinitions`. `UserAuthenticationProvider.validateToken` merges both. In tests, `SpringAuthPermissions.grant(dto)` simulates the spring-auth claim before `createToken`. On `User`, `mainRole` is a plain `@Enumerated` column (no FK), synced from the token by `UserService.updateMainRole` and changed globally through `PUT /users/{id}` (`AuthClient.changeMainRole`).
+- `app/security/LocalRoleEnum` (LOCAL_MANAGER, + whatever a fork adds; implements `security/LocalRole`) — the **local roles**, defined only in this app. These are the ones persisted in the `roles` table via the `Role` entity (`name` is a plain string, seeded by `RoleSeeder` from `RoleDefinitions.localRoles()`) and assigned to users as `Set<Role> appSpecificRoles`, set purely against the local DB through `PUT /users/{id}` (`appSpecificRoles`).
+
+Don't conflate the two: a new local role goes in `app/security/LocalRoleEnum` (and is auto-seeded); the main-role vocabulary is owned by `spring-auth`, so `MainRoleEnum` only mirrors it. A role still in the `roles` table but no longer declared grants nothing.
+
+The template's tests don't use the application's roles: `TestRoleDefinitions` (a `@Primary` bean in the test sources, with `TestLocalRoleEnum`) replaces `AppRoleDefinitions`, so template tests pass whatever roles a fork defines.
 
 `GET /roles` returns both kinds through a uniform `RoleDto` (`id` null for main roles, `type` = `MAIN`/`LOCAL`, plus `permissions`), filtered by `?scope=` (`local` default / `main` / `all`) — same enum-param pattern as `?status=` (users) and `?scope=` (user deletion), bound by converters in `config/WebMvcConfig`.
 
@@ -83,9 +94,9 @@ Don't conflate the two: a new local role goes in `LocalRoleEnum` (and is auto-se
 
 ### Error handling and i18n
 
-Domain exceptions extend `app/exceptions/AppException` (carries an HTTP status) and implement `MessageKeyProvider` (exposes an i18n message key + format args) rather than a hardcoded message. `app/exceptions/GlobalExceptionHandler` is the single `@ControllerAdvice` that catches these, resolves the key through Spring's `MessageSource` against the request locale, and returns a standardized `app/errors/ErrorResponse` JSON body (`timestamp`, `status`, `error`, `message`, plus `fieldErrors` on validation errors — the same format as spring-auth). Errors raised before Spring MVC (JWT filter, `UserAuthenticationEntryPoint` for 401, `CustomAccessDeniedHandler` for 403) write the same body through `app/errors/ErrorResponseWriter`. Never return an error with an empty body or a raw exception message.
+Domain exceptions extend `common/exceptions/AppException` (carries an HTTP status) and implement `MessageKeyProvider` (exposes an i18n message key + format args) rather than a hardcoded message. `common/exceptions/GlobalExceptionHandler` is the single `@ControllerAdvice` that catches these, resolves the key through Spring's `MessageSource` against the request locale, and returns a standardized `common/errors/ErrorResponse` JSON body (`timestamp`, `status`, `error`, `message`, plus `fieldErrors` on validation errors — the same format as spring-auth). Errors raised before Spring MVC (JWT filter, `UserAuthenticationEntryPoint` for 401, `CustomAccessDeniedHandler` for 403) write the same body through `common/errors/ErrorResponseWriter`. Never return an error with an empty body or a raw exception message.
 
-Message bundles are split per domain: `resources/messages/{app,auth,item,security,user}/messages_{en,fr}.properties`. When adding a new exception, add message keys to the matching domain bundle in both languages rather than inlining a string. Locale comes from the `lang` query param (applied by an interceptor in `config/LocaleConfig`, and read directly by `ErrorResponseWriter`), otherwise from `Accept-Language` (English when absent). Bundles escape apostrophes as `''` (the message source always applies `MessageFormat`).
+Message bundles are split per domain: `resources/messages/template/{common,auth,item,security,user}/messages_{en,fr}.properties` for the template, and `resources/messages/app/` (optionally with per-domain sub-folders) for the application. Every bundle under `messages/` is auto-discovered by `config/LocaleConfig`, which looks up the `app` bundles first: an application overrides a template message by redefining its key in `messages/app/`, never by editing `messages/template/`. When adding a new exception, add message keys to the matching domain bundle in both languages rather than inlining a string. Locale comes from the `lang` query param (applied by an interceptor in `config/LocaleConfig`, and read directly by `ErrorResponseWriter`), otherwise from `Accept-Language` (English when absent). Bundles escape apostrophes as `''` (the message source always applies `MessageFormat`).
 
 ### Frontend: `template/` vs `features/`
 

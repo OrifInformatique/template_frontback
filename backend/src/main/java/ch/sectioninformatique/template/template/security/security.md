@@ -12,7 +12,13 @@
 
 - [PermissionEnum.java](#permissionenumjava)
 - [Role.java](#rolejava)
-- [RoleEnum.java](#roleenumjava)
+- [Roles and permissions: template and application](#roles-and-permissions-template-and-application)
+
+    - [MainRoleEnum.java](#mainroleenumjava)
+    - [Permission.java and LocalRole.java](#permissionjava-and-localrolejava)
+    - [RoleDefinitions.java](#roledefinitionsjava)
+    - [RoleService.java](#roleservicejava)
+
 - [RoleRepository.java](#rolerepositoryjava)
 
     - [findByName()](#findbyname)
@@ -42,7 +48,7 @@
 
     - [init()](#init)
     - [createToken()](#createtoken)
-    - [buildAuthorities()](#buildauthorities)
+    - [Authorities](#authorities)
     - [validateToken()](#validatetoken)
     - [Error Handling](#error-handling-2)
 
@@ -50,6 +56,7 @@
     - [webClient()](#webclient)
 - [WebConfig.java](#webconfigjava)
     - [corsFilter()](#corsfilter)
+- [Tests](#tests)
 
 ## *CustomAccessDenierHandler.java*
 
@@ -135,7 +142,7 @@ These permissions are used together with user roles to control access to differe
 
 ## *Role.java*
 
-`Role` is a JPA Entity class that represents a role in the database.
+`Role` is a JPA Entity class that represents a **local** role in the database (`roles` table). The main roles owned by `spring-auth` are not persisted here.
 
 It stores information about the role, including its name, description, timestamps, and the users assigned to it.
 
@@ -146,16 +153,13 @@ It contains :
 * `description`,
 * `createdAt`,
 * `updatedAt`,
-* `usersMains`,
 * `usersAppSpecifique`
 
-The `name` field uses `RoleEnum` to define the available role types and is stored as a string in the database.
+The `name` field is a plain string: the name of a `LocalRole` declared by the application (see [RoleDefinitions.java](#roledefinitionsjava)), e.g. `LOCAL_MANAGER`.
 
-`usersMains` represents the users who have this role as their main role through a one-to-many relationship.
+> On a database created before `name` became a string, the column is still a MariaDB `ENUM`, which refuses new role names. Convert it once with `ALTER TABLE roles MODIFY name VARCHAR(255) NOT NULL;`.
 
-`usersAppSpecifique` represents users who have this role as an application-specific role through a many-to-many relationship.
-
-Both user collections use `@JsonIgnore` to prevent the users from being included when the role is converted to JSON.
+`usersAppSpecifique` represents users who have this role as an application-specific role through a many-to-many relationship. It uses `@JsonIgnore` to prevent the users from being included when the role is converted to JSON.
 
 `createdAt` and `updatedAt` are automatically managed by Hibernate to track when the role was created and last modified.
 
@@ -164,21 +168,60 @@ Both user collections use `@JsonIgnore` to prevent the users from being included
 
 ---
 
-## *MainRoleEnum.java* and *LocalRoleEnum.java*
+## Roles and permissions: template and application
 
-Roles come in two kinds, each with its own enumeration.
+Roles come in two kinds: the **main roles**, owned by `spring-auth`, and the **local roles**, defined only in this application.
 
-`MainRoleEnum` mirrors the **main roles** owned by the `spring-auth` application (`USER`, `MANAGER`, `ADMIN`). The global permissions of these roles (e.g. `user:read`) are granted by `spring-auth` and arrive in the JWT `permissions` claim, so they are **not** repeated here. Each main role only lists the **local** permissions this application adds on top of them:
+The template never references the application's roles or permissions directly. It reads them through the `RoleDefinitions` interface, implemented by the application in the `app.security` package:
 
-* `USER` → can read items.
-* `MANAGER` → can read, create, and update items.
-* `ADMIN` → has all item permissions, including deletion.
+| Template (`template.security`) | Application (`app.security`) |
+|---|---|
+| `Permission` (interface) | `AppPermissionEnum`: the application's own permissions |
+| `PermissionEnum`: the template's local permissions (`item:*`) | |
+| `MainRoleEnum`: the main roles (`USER`, `MANAGER`, `ADMIN`) | |
+| `LocalRole` (interface) | `LocalRoleEnum`: the local roles (e.g. `LOCAL_MANAGER`) |
+| `RoleDefinitions` (interface) | `AppRoleDefinitions`: the local permissions of each main role, and the list of local roles |
 
-`LocalRoleEnum` defines the **local roles** (e.g. `LOCAL_MANAGER`), which exist only in this application, are persisted in the `roles` table and are never transmitted from the `spring-auth` application.
+The test `TemplateArchitectureTest` checks that no template class depends on the application.
 
-The `getPermissions()` method returns the local permissions associated with a role.
+### *MainRoleEnum.java*
 
-The `getGrantedAuthorities()` method converts these permissions into Spring Security `SimpleGrantedAuthority` objects and also adds the role itself as a `ROLE_*` authority.
+`MainRoleEnum` mirrors the **main roles** owned by the `spring-auth` application (`USER`, `MANAGER`, `ADMIN`). They arrive in the JWT `mainRole` claim and are not persisted in the `roles` table.
+
+Their **global** permissions (e.g. `user:read`) are granted by `spring-auth` in the JWT `permissions` claim. The **local** permissions they get in this application are defined by `AppRoleDefinitions`.
+
+### *Permission.java* and *LocalRole.java*
+
+`Permission` is implemented by every enum of local permissions: `PermissionEnum` (template) and `AppPermissionEnum` (application). Its `getPermission()` method returns the string checked by `@PreAuthorize("hasAuthority('...')")`.
+
+`LocalRole` is implemented by the application's `LocalRoleEnum`. A local role has a name, a description and a set of permissions.
+
+### *RoleDefinitions.java*
+
+`RoleDefinitions` is the extension point through which the application defines its roles:
+
+* `localPermissionsOf(MainRoleEnum)` → the local permissions granted by a main role,
+* `localRoles()` → every local role, seeded into the `roles` table by `RoleSeeder`,
+* `findLocalRole(String)` → a local role by its name.
+
+In the application, `AppRoleDefinitions` grants by default:
+
+* `USER` → can read items,
+* `MANAGER` → can read, create, and update items,
+* `ADMIN` → has all item permissions, including deletion,
+
+and declares the local role `LOCAL_MANAGER`, which has all item permissions.
+
+### *RoleService.java*
+
+`RoleService` resolves roles through `RoleDefinitions`:
+
+* `getRoles(RoleScope)` → the roles returned by `GET /roles`, with their local permissions,
+* `findByName(String)` → a persisted local role by its name,
+* `authoritiesOf(User)` → the **local** authorities of a user: `ROLE_<main role>` and the local permissions of the main role, plus `ROLE_<local role>` and the permissions of each app-specific role,
+* `authoritiesOf(MainRoleEnum)` → the local authorities of a main role.
+
+A role still persisted in the `roles` table but no longer declared by `RoleDefinitions` grants no authority.
 
 These authorities are used by Spring Security to control access to protected endpoints.
 
@@ -197,7 +240,7 @@ It contains :
 
 ### `findByName()`
 
-Finds a role using its `RoleEnum` name.
+Finds a local role using its name (e.g. `LOCAL_MANAGER`).
 
 It returns an `Optional<Role>`, which means the role may or may not exist in the database.
 
@@ -208,30 +251,22 @@ Spring Data JPA automatically creates the implementation of this repository and 
 
 ## *RoleSeeder.java*
 
-`RoleSeeder` is a seeder class used to initialize the database with the application's default roles.
+`RoleSeeder` is a seeder class used to initialize the database with the application's local roles.
 
 It implements `ApplicationListener<ContextRefreshedEvent>`, so the roles are checked and created when the Spring application context is refreshed.
 
 It contains :
 
 * `roleRepository`,
+* `roleDefinitions`,
 * `onApplicationEvent()`,
 * `loadRoles()`
 
 ### `loadRoles()`
 
-Checks whether the default roles already exist in the database.
+Creates every local role declared by `RoleDefinitions.localRoles()` (e.g. `LOCAL_MANAGER`) that does not already exist in the database, with the description carried by the role.
 
-It creates the following roles if they do not exist :
-
-* `USER` → default user role,
-* `MANAGER` → manager role,
-* `ADMIN` → administrator role,
-* `LOCAL_MANAGER` → role specific to the application.
-
-Each newly created role is given its corresponding `RoleEnum` value and description before being saved using `RoleRepository`.
-
-If a role already exists, it is not created again.
+If a role already exists, it is not created again. The main roles are owned by `spring-auth` and are never seeded here.
 
 
 ---
@@ -371,13 +406,12 @@ and the `security.auth.missingOrInvalidToken` message, written by
 
 `UserAuthenticationProvider` is a Spring Security component responsible for creating and validating JWT authentication tokens.
 
-It uses `UserService` to retrieve or create users and to synchronize their roles with the information contained in the token.
+It uses `UserService` to retrieve or create users and to synchronize their roles with the information contained in the token, and `RoleService` to resolve their local authorities.
 
 It contains :
 
 * `init()`,
 * `createToken()`,
-* `buildAuthorities()`,
 * `validateToken()`
 
 ### `init()`
@@ -407,8 +441,7 @@ The token is valid for **1 hour** and is signed using the configured secret key.
 The authorities of an authenticated user are the union of:
 
 * the global permissions granted by `spring-auth` in the token `permissions` claim,
-* the local permissions of the user's main role (`MainRoleEnum.getGrantedAuthorities()`),
-* the permissions of the user's app-specific roles (`LocalRoleEnum.getGrantedAuthorities()`).
+* the local authorities of the user's main role and app-specific roles, resolved by `RoleService.authoritiesOf(User)` from the application's `RoleDefinitions`.
 
 ### `validateToken()`
 
@@ -463,6 +496,7 @@ It configures CORS and registers a CORS filter that runs before the Spring Secur
 
 It contains :
 
+* `corsConfigurationSource()`,
 * `corsFilter()`,
 * `MAX_AGE`,
 * `CORS_FILTER_ORDER`
@@ -494,3 +528,14 @@ The CORS preflight response is cached for **3600 seconds**.
 The filter is registered with order `-102` so that it runs before the Spring Security filter chain.
 
 `@EnableWebMvc` enables Spring MVC configuration for the application.
+
+
+---
+
+## Tests
+
+* `RoleServiceTest` → authorities and `GET /roles` view resolved from the role definitions.
+* `CorsConfigTest` → allowed origins, default and from `CORS_ALLOWED_ORIGINS`.
+* `SecurityConfigTest`, `RoleControllerTest`, `UserAuthenticationProviderTest`.
+
+The template's tests use their own `TestRoleDefinitions` (a `@Primary` bean, with the `TestLocalRoleEnum` roles) instead of the application's `AppRoleDefinitions`, so they keep passing whatever roles an application defines.

@@ -26,6 +26,13 @@ Configures the `MessageSource` used to load translated messages from `.propertie
 
 It searches for message files inside the `messages` directory and automatically detects the available message bundles.
 
+The bundles are organized as follows :
+
+* `messages/template/<domain>/messages_{en,fr}.properties` → the template's messages (`common`, `auth`, `item`, `security`, `user`), never modified in an application,
+* `messages/app/messages_{en,fr}.properties`, or `messages/app/<domain>/...` → the application's messages.
+
+The application's bundles are looked up **first**: a key also defined by the template takes the application's value. An application can therefore adapt a template message without modifying the template's bundles.
+
 The default encoding is `UTF-8`, and messages are cached for **3600 seconds**.
 
 ### `localeResolver()`

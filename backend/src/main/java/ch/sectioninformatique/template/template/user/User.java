@@ -28,10 +28,9 @@ import lombok.Setter;
 
 /**
  * Entity class representing a user in the system.
- * This class implements Spring Security's UserDetails interface to provide
- * user authentication and authorization functionality. It maps to the 'users'
- * table in the database and contains all necessary user information including
- * personal details, credentials, and roles.
+ * It maps to the 'users' table in the database and contains the local user
+ * information: personal details, main role and app-specific roles. The user's
+ * authorities are resolved from its roles by {@code RoleService}.
  */
 @Getter 
 @Setter 
