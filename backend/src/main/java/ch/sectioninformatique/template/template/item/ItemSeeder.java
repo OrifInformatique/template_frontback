@@ -4,6 +4,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import ch.sectioninformatique.template.template.user.User;
 import ch.sectioninformatique.template.template.user.UserRepository;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 
 import java.util.ArrayList;
@@ -15,9 +16,12 @@ import java.util.Random;
  * This seeder runs after the application starts and creates sample items
  * if the database is empty. It assigns random authors to each item from
  * the existing users (excluding the "deleted user").
+ * Sample data only: never runs in production, where it would also fail on an
+ * empty database (no user to author the items).
  */
 @Component
 @Order(3)
+@Profile({ "dev", "test" })
 public class ItemSeeder implements CommandLineRunner {
     
     private final ItemRepository itemRepository;
