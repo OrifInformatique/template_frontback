@@ -28,6 +28,8 @@
 
 It uses Spring's `WebClient` to send asynchronous HTTP requests for authentication, user management, and role management.
 
+Every call to spring-auth has a connect timeout and a response timeout (`SPRING_AUTH_CONNECT_TIMEOUT` and `SPRING_AUTH_RESPONSE_TIMEOUT`, by default `5s` and `10s`). A spring-auth that can't be reached or doesn't answer in time raises a `SpringAuthUnavailableException` (503), instead of blocking the request. At login, a 401 or 400 of spring-auth (wrong credentials, or credentials that can't be valid) means invalid credentials: its other errors keep their status (4xx) or become a 502, with spring-auth's message.
+
 It contains :
 
 * `login()`,

@@ -3,6 +3,7 @@ package ch.sectioninformatique.template.template.auth;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -10,7 +11,9 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +28,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import com.sun.net.httpserver.HttpServer;
 
 import ch.sectioninformatique.template.template.auth.AuthExceptions.AuthCodeNotFoundException;
+import ch.sectioninformatique.template.template.auth.AuthExceptions.InvalidCredentialsException;
+import ch.sectioninformatique.template.template.auth.AuthExceptions.SpringAuthUnavailableException;
+import ch.sectioninformatique.template.template.common.exceptions.AppMessageKeyException;
 import ch.sectioninformatique.template.template.auth.AuthExceptions.LoginAlreadyExistsException;
 import ch.sectioninformatique.template.template.auth.AuthExceptions.OAuth2AuthenticationException;
 import ch.sectioninformatique.template.template.user.UserExceptions.UserDeletionException;
@@ -49,6 +55,9 @@ public class AuthClientTest {
     private final AtomicInteger responseStatus = new AtomicInteger(204);
     private final AtomicReference<String> responseBody = new AtomicReference<>();
 
+    /** Time the fake spring-auth waits before answering, in milliseconds */
+    private final AtomicLong responseDelay = new AtomicLong(0);
+
     private AuthClient authClient;
 
     private void respond(int status, String body) {
@@ -64,6 +73,11 @@ public class AuthClientTest {
             lastUri.set(exchange.getRequestURI());
             lastAcceptLanguage.set(exchange.getRequestHeaders().getFirst("Accept-Language"));
             lastBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            try {
+                Thread.sleep(responseDelay.get());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             String body = responseBody.get();
             if (body == null) {
                 exchange.sendResponseHeaders(responseStatus.get(), -1);
@@ -224,5 +238,91 @@ public class AuthClientTest {
         LocaleContextHolder.setLocale(Locale.FRENCH);
         authClient.deleteGlobalUser("Bearer token", 9L, false).block();
         assertEquals("fr", lastAcceptLanguage.get());
+    }
+
+    /**
+     * Only a 401 of spring-auth means wrong credentials.
+     */
+    @Test
+    void login_whenSpringAuthAnswers401_shouldThrowInvalidCredentials() {
+        respond(401, "{\"message\":\"Invalid credentials\"}");
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authClient.login(new CredentialsDto("user@test.ch", "wrong".toCharArray())).block());
+    }
+
+    /**
+     * A server error of spring-auth at login is not a credentials problem: it is
+     * answered 502 Bad Gateway, with spring-auth's message.
+     */
+    @Test
+    void login_whenSpringAuthAnswers500_shouldThrowBadGatewayNotInvalidCredentials() {
+        respond(500, "{\"message\":\"Database unavailable\"}");
+
+        AppMessageKeyException e = assertThrows(AppMessageKeyException.class,
+                () -> authClient.login(new CredentialsDto("user@test.ch", "pwd".toCharArray())).block());
+
+        assertEquals(HttpStatus.BAD_GATEWAY, e.getStatus());
+        assertEquals("Database unavailable", e.getMessageKey());
+    }
+
+    /**
+     * Credentials spring-auth refuses as invalid (400, e.g. too short a
+     * password) are invalid credentials, without telling why.
+     */
+    @Test
+    void login_whenSpringAuthAnswers400_shouldThrowInvalidCredentials() {
+        respond(400, "{\"message\":\"Validation failed\"}");
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authClient.login(new CredentialsDto("user@test.ch", "short".toCharArray())).block());
+    }
+
+    /**
+     * Another client error of spring-auth at login (e.g. too many requests)
+     * keeps its status and message.
+     */
+    @Test
+    void login_whenSpringAuthAnswers429_shouldKeep429() {
+        respond(429, "{\"message\":\"Too many login attempts\"}");
+
+        AppMessageKeyException e = assertThrows(AppMessageKeyException.class,
+                () -> authClient.login(new CredentialsDto("user@test.ch", "password".toCharArray())).block());
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, e.getStatus());
+        assertEquals("Too many login attempts", e.getMessageKey());
+    }
+
+    /**
+     * A spring-auth that can't be reached is answered 503, not 500.
+     */
+    @Test
+    void anyCall_whenSpringAuthIsUnreachable_shouldThrowSpringAuthUnavailable() {
+        int port = server.getAddress().getPort();
+        server.stop(0);
+        AuthClient unreachable = new AuthClient("http://localhost:" + port);
+
+        SpringAuthUnavailableException e = assertThrows(SpringAuthUnavailableException.class,
+                () -> unreachable.deleteGlobalUser("Bearer token", 9L, false).block());
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, e.getStatus());
+    }
+
+    /**
+     * A spring-auth that doesn't answer in time doesn't block the request:
+     * it is answered 503 once the response timeout is over.
+     */
+    @Test
+    void anyCall_whenSpringAuthAnswersTooLate_shouldThrowSpringAuthUnavailable() {
+        responseDelay.set(2000);
+        AuthClient impatient = new AuthClient("http://localhost:" + server.getAddress().getPort(),
+                Duration.ofSeconds(1), Duration.ofMillis(300));
+
+        long start = System.nanoTime();
+        assertThrows(SpringAuthUnavailableException.class,
+                () -> impatient.deleteGlobalUser("Bearer token", 9L, false).block());
+
+        long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(elapsedMillis < 1500, "gave up after " + elapsedMillis + " ms, not after the 300 ms timeout");
     }
 }

@@ -6,7 +6,12 @@ import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.beans.factory.annotation.Autowired;
+import io.netty.channel.ChannelOption;
+import reactor.netty.http.client.HttpClient;
 
 import ch.sectioninformatique.template.template.common.exceptions.AppException;
 import ch.sectioninformatique.template.template.common.exceptions.AppMessageKeyException;
@@ -17,6 +22,7 @@ import ch.sectioninformatique.template.template.auth.AuthExceptions.PasswordUpda
 import ch.sectioninformatique.template.template.auth.AuthExceptions.RegistrationFailedException;
 import ch.sectioninformatique.template.template.auth.AuthExceptions.LoginAlreadyExistsException;
 import ch.sectioninformatique.template.template.auth.AuthExceptions.UserNotFoundException;
+import ch.sectioninformatique.template.template.auth.AuthExceptions.SpringAuthUnavailableException;
 import ch.sectioninformatique.template.template.security.MainRoleEnum;
 import ch.sectioninformatique.template.template.security.SecurityExceptions.InvalidRefreshTokenException;
 import ch.sectioninformatique.template.template.user.UserExceptions.UserDeletionException;
@@ -26,6 +32,7 @@ import jakarta.validation.Valid;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
@@ -62,6 +69,12 @@ public class AuthClient {
         /** WebClient instance for making HTTP requests */
         private final WebClient webClient;
 
+        /** Default maximum time to open a connection to spring-auth */
+        private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(5);
+
+        /** Default maximum time to wait for spring-auth's response */
+        private static final Duration DEFAULT_RESPONSE_TIMEOUT = Duration.ofSeconds(10);
+
         /** Url for spring-auth azure login endpoint */
         @Value("${AZURE_LOGIN_URL}")
         private String azureLoginUrl;
@@ -78,8 +91,31 @@ public class AuthClient {
          * backend's error messages, are in the same language.
          */
         public AuthClient(@Value("${SPRING_AUTH_URL}") String authUrl) {
+                this(authUrl, DEFAULT_CONNECT_TIMEOUT, DEFAULT_RESPONSE_TIMEOUT);
+        }
+
+        /**
+         * Constructor to initialize the WebClient, with the timeouts of the calls
+         * to spring-auth: without them, a spring-auth that doesn't answer would
+         * block the request (and its server thread) forever. A spring-auth that
+         * can't be reached or doesn't answer in time raises a
+         * {@link SpringAuthUnavailableException} (503).
+         *
+         * @param authUrl         base URL of spring-auth
+         * @param connectTimeout  maximum time to open the connection
+         * @param responseTimeout maximum time to wait for the response
+         */
+        @Autowired
+        public AuthClient(@Value("${SPRING_AUTH_URL}") String authUrl,
+                        @Value("${SPRING_AUTH_CONNECT_TIMEOUT:5s}") Duration connectTimeout,
+                        @Value("${SPRING_AUTH_RESPONSE_TIMEOUT:10s}") Duration responseTimeout) {
+                HttpClient httpClient = HttpClient.create()
+                                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) connectTimeout.toMillis())
+                                .responseTimeout(responseTimeout);
                 this.webClient = WebClient.builder()
                                 .baseUrl(authUrl)
+                                .clientConnector(new ReactorClientHttpConnector(httpClient))
+                                .filter(springAuthUnavailable())
                                 .filter(acceptLanguageOfCurrentRequest())
                                 .build();
         }
@@ -91,6 +127,19 @@ public class AuthClient {
          *
          * @return the filter adding the header
          */
+        /**
+         * Turns the failure to reach spring-auth (connection refused or timed out,
+         * no response in time) into a {@link SpringAuthUnavailableException}.
+         */
+        private static ExchangeFilterFunction springAuthUnavailable() {
+                return (request, next) -> next.exchange(request)
+                                .onErrorMap(WebClientRequestException.class, e -> {
+                                        log.error("spring-auth unavailable ({} {}): {}", request.method(),
+                                                        request.url().getPath(), e.getMessage());
+                                        return new SpringAuthUnavailableException();
+                                });
+        }
+
         private static ExchangeFilterFunction acceptLanguageOfCurrentRequest() {
                 return (request, next) -> {
                         if (request.headers().containsHeader(HttpHeaders.ACCEPT_LANGUAGE)) {
@@ -196,10 +245,20 @@ public class AuthClient {
                                                 return errorMessage(response)
                                                                 .flatMap(message -> {
                                                                         HttpStatusCode status = response.statusCode();
+                                                                        // 401: wrong credentials; 400: credentials that
+                                                                        // can't be valid (e.g. too short a password)
+                                                                        if (status.isSameCodeAs(HttpStatus.UNAUTHORIZED)
+                                                                                        || status.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
+                                                                                return Mono.error(new InvalidCredentialsException());
+                                                                        }
                                                                         if (status.isSameCodeAs(HttpStatus.NOT_FOUND)) {
                                                                                 return Mono.error(new UserNotFoundException());
                                                                         }
-                                                                        return Mono.error(new InvalidCredentialsException());
+                                                                        // Any other error (refused, too many requests,
+                                                                        // spring-auth failure...) is not a credentials problem: pass
+                                                                        // spring-auth's message on, 4xx kept, else 502
+                                                                        return Mono.error(new AppMessageKeyException(
+                                                                                        springAuthStatus(status), message));
                                                                 });
                                         }
 

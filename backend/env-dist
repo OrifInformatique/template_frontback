@@ -28,6 +28,11 @@ DB_PASSWORD=pwd
 # If you are on Linux, use the docker-compose service name : http://spring-auth-dev:8080
 SPRING_AUTH_URL=http://host.docker.internal:8080
 
+# Optional: timeouts of the calls to spring-auth (default 5s and 10s).
+# Past them, the API answers 503 instead of waiting for spring-auth.
+#SPRING_AUTH_CONNECT_TIMEOUT=5s
+#SPRING_AUTH_RESPONSE_TIMEOUT=10s
+
 # Origins (frontend URLs) allowed to call this API, comma-separated.
 # Leave empty to allow the local dev servers (http://localhost:8080,
 # http://localhost:3000, http://localhost:4000). In production, set the

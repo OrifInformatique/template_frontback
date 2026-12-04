@@ -52,8 +52,6 @@
     - [validateToken()](#validatetoken)
     - [Error Handling](#error-handling-2)
 
-- [WebClientConfig.java](#webclientconfigjava)
-    - [webClient()](#webclient)
 - [WebConfig.java](#webconfigjava)
     - [corsFilter()](#corsfilter)
 - [Tests](#tests)
@@ -465,25 +463,6 @@ Different JWT validation errors are converted into the corresponding `SecurityEx
 * malformed token → `MalformedJwtException`,
 * invalid token type → `InvalidTokenTypeException`,
 * other token errors → `InvalidTokenException`.
-
-
----
-
-## *WebClientConfig.java*
-
-`WebClientConfig` is a configuration class used to configure a Spring `WebClient`.
-
-It contains :
-
-* `webClient()`
-
-### `webClient()`
-
-Creates and provides a `WebClient` bean that can be injected into other components of the application.
-
-The `WebClient` is configured with the base URL `http://host.docker.internal:8080`, which is used as the default address for outgoing HTTP requests.
-
-This `WebClient` can be used by services such as `AuthClient` to communicate with external APIs.
 
 
 ---

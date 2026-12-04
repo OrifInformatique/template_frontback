@@ -153,6 +153,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `AZURE_LOGIN_URL` | spring-auth Azure login endpoint |
 | `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
+| `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
 
 4. Start the jar with `java -jar spring-template-<version>.jar`.
 

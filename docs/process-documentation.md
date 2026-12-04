@@ -430,7 +430,6 @@ _Sequence Diagram showing JWT authentication and request handling flow._
 | `SecurityExceptions.java`           | Container class for security-specific custom exceptions.           |
 | `UserAuthenticationEntryPoint.java` | Handles unauthenticated access (401) with i18n-aware JSON error responses. |
 | `UserAuthenticationProvider.java`   | Authentication provider for validating JWT access tokens.          |
-| `WebClientConfig.java`              | Configuration for WebClient used in inter-service communication.   |
 | `WebConfig.java`                    | Web configuration, including the CORS configuration shared with `SecurityConfig` (allowed origins from `CORS_ALLOWED_ORIGINS`). |
 
 ---

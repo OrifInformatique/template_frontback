@@ -170,4 +170,18 @@ public class AuthExceptions {
             return "auth.oauth2.result.notFound";
         }
     }
+
+    /**
+     * Thrown when spring-auth can't be reached, or doesn't answer in time.
+     */
+    public static class SpringAuthUnavailableException extends AppException implements MessageKeyProvider {
+        public SpringAuthUnavailableException() {
+            super(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        @Override
+        public String getMessageKey() {
+            return "auth.springAuth.unavailable";
+        }
+    }
 }
