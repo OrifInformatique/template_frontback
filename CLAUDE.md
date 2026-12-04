@@ -106,7 +106,7 @@ Message bundles are split per domain: `resources/messages/template/{common,auth,
 
 `frontend/src/` is split in two folders with different ownership:
 
-- `template/` — modules shared by every application forked from this template, **never modified in client apps**: `auth/` (zustand `authStore`, `apiClient.js` axios instance with JWT refresh interceptors, `requireRole`, `useLayoutAuth`, login / Azure callback / change-password / reset-password screens and their `ui/api/` calls), `users/` (user administration) and `items/` (CRUD example). Every user-visible string in `template/` must go through i18n so client apps never have to edit it.
+- `template/` — modules shared by every application forked from this template, **never modified in client apps**: `auth/` (zustand `authStore`, `apiClient.js` axios instance with JWT refresh interceptors, `requireRole`, `useLayoutAuth`, login / Azure callback / change-password screens and their `ui/api/` calls), `users/` (user administration) and `items/` (CRUD example). Every user-visible string in `template/` must go through i18n so client apps never have to edit it.
 - `features/` — everything each application customizes: `layouts/MainLayout` (header, logo, footer), `home/`, `admin/` (admin shell with its NavBar, nests `template/users`), and the `common` i18n namespace (`features/locales/`).
 
 Imports only go `features → template`, never the other way. A feature folder groups `index.jsx` (entry component), optional `ui/` and `api/` subfolders, and `locales/{en,fr}/<name>.json` (i18n namespace). Backend calls go through `template/auth/apiClient.js`.

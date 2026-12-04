@@ -9,8 +9,7 @@ import {
     Button,
     Image,
     InputText,
-    InputPassword,
-    Link
+    InputPassword
 } from '@orif-informatique/react-components-library';
 import { handleOAuth2Login } from '../api/azureLogin';
 
@@ -136,10 +135,6 @@ const Login = () => {
                                 className="w-full"
                             />
                         </form>
-
-                        <Link to="/reset-password">
-                            {t("forgot_password")}
-                        </Link>
                     </>
                 ) : !accessToken ? (
                     <Button
