@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -31,6 +32,8 @@ public class LocaleConfig implements WebMvcConfigurer {
     private static final String PROPERTIES_EXTENSION = ".properties";
     private static final String CLASSPATH_MESSAGES_PREFIX = "classpath:messages/";
     private static final String DEFAULT_MESSAGE_BASENAME = "classpath:messages/messages";
+    // Bundles of the application, looked up before the template's ones.
+    private static final String APP_MESSAGES_PREFIX = CLASSPATH_MESSAGES_PREFIX + "app/";
     private static final String REQUEST_LOCALE_ATTRIBUTE = "request.locale.override";
 
     private static final Pattern LOCALE_SUFFIX_PATTERN = Pattern.compile("_[a-z]{2}(?:_[A-Z]{2})?$");
@@ -47,10 +50,19 @@ public class LocaleConfig implements WebMvcConfigurer {
         return messageSource;
     }
 
+    /**
+     * Finds every {@code messages/**}{@code /messages_<lang>.properties} bundle
+     * on the classpath. The application's bundles ({@code messages/app/...})
+     * come first: the message source returns the first value found, so an
+     * application overrides a template message by defining the same key,
+     * without modifying the template's bundles ({@code messages/template/...}).
+     */
     private String[] resolveMessageBasenames() {
         try {
             Resource[] resources = new PathMatchingResourcePatternResolver().getResources(MESSAGE_RESOURCES_PATTERN);
-            Set<String> basenames = new TreeSet<>();
+            Set<String> basenames = new TreeSet<>(
+                    Comparator.comparing((String basename) -> !basename.startsWith(APP_MESSAGES_PREFIX))
+                            .thenComparing(Comparator.naturalOrder()));
 
             for (Resource resource : resources) {
                 // Normalize message bundle paths to basenames (strip locale suffixes).
