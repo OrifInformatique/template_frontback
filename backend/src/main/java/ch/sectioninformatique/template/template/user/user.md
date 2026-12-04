@@ -1208,22 +1208,6 @@ userRepository.deletePermanentlyById(userId);
 
 This completely removes the user's database record.
 
-### deleteUserByLogin()
-
-```java
-public UserDto deleteUserByLogin(String login)
-```
-
-Finds a user using their login and then performs a normal deletion.
-
-### deleteUserPermanentByLogin()
-
-```java
-public UserDto deleteUserPermanentByLogin(String login)
-```
-
-Finds a user using their login and permanently deletes them.
-
 ---
 
 # Global and local deletion
@@ -1231,38 +1215,14 @@ Finds a user using their login and permanently deletes them.
 ### deleteGlobalAndLocal()
 
 ```java
-public Mono<String> deleteGlobalAndLocal(String token, Long userId)
+public Mono<Void> deleteGlobalAndLocal(String token, Long userId, boolean hardDelete)
 ```
 
 Deletes a user from both the global authentication service and the local database.
 
-First, it calls:
+First, it calls `authClient.deleteGlobalUser(token, userId, hardDelete)`. Once spring-auth has confirmed the deletion, it deletes the local user with the same id (the local id is the spring-auth id), with the same scope: `deleteUserPermanent()` if `hardDelete` is true, `deleteUser()` otherwise.
 
-```java
-authClient.deleteGlobalUser(...)
-```
-
-After receiving the response, it gets the deleted user's login.
-
-It then uses that login to delete the local user.
-
-The method returns a `Mono<String>` containing the deletion message.
-
-### deleteGlobalAndLocalPermanent()
-
-```java
-public Mono<String> deleteGlobalAndLocalPermanent(
-    String token,
-    Long userId,
-    Boolean hardDelete
-)
-```
-
-Performs the same global/local synchronization but uses the permanent deletion method.
-
-It calls the authentication service to permanently delete the global user and then permanently deletes the corresponding local user.
-
-`Mono<String>` is used because the communication with the authentication service is reactive/asynchronous.
+`Mono<Void>` is used because the communication with the authentication service is reactive/asynchronous.
 
 ---
 
@@ -1406,9 +1366,9 @@ It handles:
 | Authentication synchronization | `getOrCreateAuthenticatedUser()`                                         |
 | Role management                | `updateMainRole()`, `getRolesList()`                                         |
 | User update                    | `updateUser()`                                                           |
-| Soft deletion                  | `deleteUser()`, `deleteUserByLogin()`                                    |
-| Permanent deletion             | `deleteUserPermanent()`, `deleteUserPermanentByLogin()`                  |
+| Soft deletion                  | `deleteUser()`                                                           |
+| Permanent deletion             | `deleteUserPermanent()`                                                  |
 | Restoration                    | `restoreUser()`                                                          |
-| Global/local synchronization   | `deleteGlobalAndLocal()`, `deleteGlobalAndLocalPermanent()`              |
+| Global/local synchronization   | `deleteGlobalAndLocal()`                                                 |
 
 Overall, `UserService` keeps the user-related business logic out of the Controller and coordinates the repositories, authentication service, and mapper.

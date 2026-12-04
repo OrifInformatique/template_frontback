@@ -314,59 +314,7 @@ public class UserService {
         }
     }
 
-    /**
-     * Deletes a user from the system by ID.
-     * This method:
-     * - Verifies the user exists
-     * - Deletes the user from the database
-     *
-     * @param userId The ID of the user to delete
-     * @return UserDto containing the deleted user's information
-     * @throws UserNotFoundException if the user is not found
-     * @throws UserDeletionException if the deletion fails
-     */
-    public UserDto deleteUserById(Long userId) {
-        try {
-            // Get the user to delete
-            User userToDelete = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
 
-            // Delete the user
-            userRepository.deleteById(userToDelete.getId());
-            return userMapper.toUserDto(userToDelete);
-        } catch (UserNotFoundException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new UserDeletionException(e.getMessage());
-        }
-    }
-
-    /**
-     * Permanently deletes a user from the system by ID.
-     * This method:
-     * - Verifies the user exists
-     * - Deletes the user from the database
-     *
-     * @param userId The ID of the user to delete
-     * @return UserDto containing the deleted user's information
-     * @throws UserNotFoundException if the user is not found
-     * @throws UserDeletionException if the permanent deletion fails
-     */
-    public UserDto deletePermanentById(Long userId) {
-        try {
-            // Get the user to delete
-            User userToDelete = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
-
-            // Delete the user
-            userRepository.deletePermanentlyById(userToDelete.getId());
-            return userMapper.toUserDto(userToDelete);
-        } catch (UserNotFoundException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new PermanentUserDeletionException(e.getMessage());
-        }
-    }
 
     /**
      * Creates a user: in spring-auth first (which validates the user and
@@ -504,9 +452,9 @@ public class UserService {
                     // Local id is the spring-auth id: delete locally by the same id,
                     // with the same scope (soft or permanent) as the global deletion
                     if (hardDelete) {
-                        deletePermanentById(userId);
+                        deleteUserPermanent(userId);
                     } else {
-                        deleteUserById(userId);
+                        deleteUser(userId);
                     }
                 }));
     }
