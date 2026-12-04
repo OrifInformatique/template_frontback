@@ -1,22 +1,15 @@
 package ch.sectioninformatique.template.template.security;
 
 import java.util.Date;
-import java.util.HashSet;
-import java.util.Set;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import ch.sectioninformatique.template.template.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,11 +24,11 @@ import lombok.Setter;
  * - A name, matching a {@link LocalRole} declared by {@link RoleDefinitions}
  * - A human-readable description
  * - Creation and update timestamps
- * - A set of users to whom this role is assigned as an app-specific role
  *
  * The class uses JPA annotations for persistence and Hibernate annotations
- * for automatic timestamp management. It implements a many-to-many relationship
- * with the User entity to manage app-specific role assignments.
+ * for automatic timestamp management. Its assignment to users is owned by
+ * {@code User.appSpecificRoles} (join table {@code users_app_specific_roles}):
+ * on purpose, a role doesn't map its users, which would load them all with it.
  */
 @Entity
 @Table(name = "roles")
@@ -97,18 +90,5 @@ public class Role {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private Date updatedAt;
-
-    /**
-     * Set of users who have this appSpecificRole.
-     * This field:
-     * - Implements a many-to-many relationship with User entity
-     * - Is mapped by the 'appSpecificRole' field in the User class
-     * - Uses eager fetching to ensure appSpecificRole are always available
-     * - Is ignored during JSON serialization to prevent infinite recursion
-     * - Is initialized as an empty HashSet to prevent null pointer exceptions
-     */
-    @ManyToMany(mappedBy = "appSpecificRoles", fetch = FetchType.EAGER)
-    @JsonIgnore
-    private Set<User> usersAppSpecifique = new HashSet<>();
 }
 

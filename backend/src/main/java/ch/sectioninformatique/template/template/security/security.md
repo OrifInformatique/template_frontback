@@ -142,7 +142,7 @@ These permissions are used together with user roles to control access to differe
 
 `Role` is a JPA Entity class that represents a **local** role in the database (`roles` table). The main roles owned by `spring-auth` are not persisted here.
 
-It stores information about the role, including its name, description, timestamps, and the users assigned to it.
+It stores information about the role: its name, description and timestamps.
 
 It contains :
 
@@ -150,14 +150,11 @@ It contains :
 * `name`,
 * `description`,
 * `createdAt`,
-* `updatedAt`,
-* `usersAppSpecifique`
+* `updatedAt`
 
 The `name` field is a plain string: the name of a `LocalRole` declared by the application (see [RoleDefinitions.java](#roledefinitionsjava)), e.g. `LOCAL_MANAGER`.
 
-> On a database created before `name` became a string, the column is still a MariaDB `ENUM`, which refuses new role names. Convert it once with `ALTER TABLE roles MODIFY name VARCHAR(255) NOT NULL;`.
-
-`usersAppSpecifique` represents users who have this role as an application-specific role through a many-to-many relationship. It uses `@JsonIgnore` to prevent the users from being included when the role is converted to JSON.
+The users having a role are not mapped on `Role`: the assignment is owned by `User.appSpecificRoles` (join table `users_app_specific_roles`). Mapping them on `Role` too would load every user having the role each time the role is loaded (with a user's roles, on every authenticated request).
 
 `createdAt` and `updatedAt` are automatically managed by Hibernate to track when the role was created and last modified.
 

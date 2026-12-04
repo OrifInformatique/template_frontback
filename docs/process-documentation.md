@@ -263,7 +263,6 @@ classDiagram
         +String description
         +Date createdAt
         +Date updatedAt
-        +Set~User~ usersAppSpecifique
     }
 
     class UserDto {
@@ -296,7 +295,6 @@ classDiagram
 
     %% Relationships
     User --> "0..*" Role : appSpecificRoles
-    Role --> "0..*" User : usersAppSpecifique
     UserMapper ..> User : uses
     UserMapper ..> UserDto : creates
     UserMapper ..> RegisterDto : uses
