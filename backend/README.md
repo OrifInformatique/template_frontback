@@ -70,7 +70,7 @@ This file is used by Docker to configure the containers. The environment variabl
 3. If needed, change the values of the environment variables defined.
 
 `.env` file defines :
-- The environment (dev, test or prod)
+- The environment (dev or test). Production does not run in Docker: the jar built by `./mvnw package` is deployed on a Jelastic server
 - The port to use for the Spring Boot app container
 - The dev or test database URL and credentials. Prod database informations should only be defined as environment variables in the production environment
 - The origins (frontend URLs) allowed to call the API (`CORS_ALLOWED_ORIGINS`, comma-separated). Leave it empty to allow the local dev servers; set it to the frontend URL(s) in production

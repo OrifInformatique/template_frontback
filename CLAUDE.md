@@ -32,7 +32,7 @@ docker compose up -d     # same, detached
 docker exec -it <container name> sh   # shell into a running container
 ```
 
-Setup: copy `env-dist` → `.env` and `application.properties-dist` → `application.properties` (both are gitignored; never edit the `-dist` originals). `.env` controls `ENVIRONMENT` (dev/test/prod), the Tomcat port, DB URLs/credentials, the `spring-auth` base URL, Azure OAuth2 URLs, JWT secret/lifetimes, and the CORS allowed origins (`CORS_ALLOWED_ORIGINS`, comma-separated; empty = the local dev servers).
+Setup: copy `env-dist` → `.env` and `application.properties-dist` → `application.properties` (both are gitignored; never edit the `-dist` originals). `.env` controls `ENVIRONMENT` (dev/test; production is not Docker, the jar is deployed on Jelastic), the Tomcat port, DB URLs/credentials, the `spring-auth` base URL, Azure OAuth2 URLs, JWT secret/lifetimes, and the CORS allowed origins (`CORS_ALLOWED_ORIGINS`, comma-separated; empty = the local dev servers).
 
 ### Frontend (`frontend/`)
 

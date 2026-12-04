@@ -20,12 +20,3 @@ CMD ["mvn", "spring-boot:run", "-DskipTests"]
 FROM base AS test
 COPY . .
 CMD ["mvn", "test"]
-
-# Production stage
-FROM base AS prod
-COPY . .
-RUN mvn clean package -DskipTests
-COPY --from=base /app/target/*.jar app.jar
-EXPOSE 8080
-CMD ["java", "-jar", "app.jar"]
-
