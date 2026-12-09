@@ -579,15 +579,15 @@ public class ItemControllerTest {
 
     @Test
     @Transactional
-    public void deleteItem_asManager_returns403() throws Exception {
+    public void deleteItem_withoutDeletePermission_returns403() throws Exception {
         clearItems();
-        Item item = saveDocItem(userEntity(MANAGER_LOGIN), "Protected item", "Manager cannot delete");
+        Item item = saveDocItem(userEntity(USER_LOGIN), "Protected item", "User cannot delete");
 
         performRequest(
                 "DELETE",
                 "/items/" + item.getId(),
                 null,
-                tokenFor(MANAGER_LOGIN),
+                tokenFor(USER_LOGIN),
                 403,
                 "delete/403/forbidden",
                 response -> {
@@ -600,7 +600,7 @@ public class ItemControllerTest {
     }
 
     /**
-     * An admin updating someone else's item changes its content only: the
+     * An admin (item:update-all) updating someone else's item changes its content only: the
      * author stays the creator.
      */
     @Test
@@ -622,13 +622,15 @@ public class ItemControllerTest {
     }
 
     /**
-     * Restoring a soft-deleted item (as its author) returns the restored item.
+     * Restoring a soft-deleted item (as its author, with item:delete-self)
+     * returns the restored item.
      */
     @Test
     @Transactional
     public void restoreItem_asAuthor_returnsRestoredItem() throws Exception {
         clearItems();
-        Item item = saveDocItem(userEntity(MANAGER_LOGIN), "Deleted item", "Soft-deleted by its author");
+        grantLocalManagerToTestUser();
+        Item item = saveDocItem(userEntity(USER_LOGIN), "Deleted item", "Soft-deleted by its author");
         item.setDeleted(true);
         itemRepository.save(item);
 
@@ -636,7 +638,7 @@ public class ItemControllerTest {
                 "POST",
                 "/items/" + item.getId() + "/restore",
                 null,
-                tokenFor(MANAGER_LOGIN),
+                tokenFor(USER_LOGIN),
                 200,
                 "restore",
                 response -> {
@@ -710,7 +712,10 @@ public class ItemControllerTest {
 
     // ==================== Ownership: permanent delete and restore ====================
 
-    /** Gives test.user the LOCAL_MANAGER role (item:delete, not admin), rolled back with the test */
+    /**
+     * Gives test.user the LOCAL_MANAGER role (item:update-self and
+     * item:delete-self, not the -all permissions), rolled back with the test
+     */
     private void grantLocalManagerToTestUser() {
         User user = userEntity(USER_LOGIN);
         user.getAppSpecificRoles().add(roleRepository.findByName(TestLocalRoleEnum.LOCAL_MANAGER.name()).orElseThrow());
@@ -718,8 +723,8 @@ public class ItemControllerTest {
     }
 
     /**
-     * A non-admin allowed to delete items can't permanently delete another
-     * user's item.
+     * A user with item:delete-self only can't permanently delete another user's
+     * item.
      */
     @Test
     @Transactional
@@ -764,18 +769,20 @@ public class ItemControllerTest {
     }
 
     /**
-     * A non-admin can't restore another user's deleted item; an admin can.
+     * A user with item:delete-self only can't restore another user's deleted
+     * item; a user with item:delete-all can.
      */
     @Test
     @Transactional
-    public void restoreItem_asNonAuthor_returns403_asAdmin_restores() throws Exception {
+    public void restoreItem_withDeleteSelfOnOtherUsersItem_returns403_withDeleteAll_restores() throws Exception {
         clearItems();
-        Item item = saveDocItem(userEntity(USER_LOGIN), "User item", "Owned by test user");
+        grantLocalManagerToTestUser();
+        Item item = saveDocItem(userEntity(MANAGER_LOGIN), "Manager item", "Owned by test manager");
         item.setDeleted(true);
         itemRepository.save(item);
 
         mockMvc.perform(post("/items/" + item.getId() + "/restore")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFor(MANAGER_LOGIN)))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFor(USER_LOGIN)))
                 .andExpect(status().isForbidden());
         assertTrue(itemRepository.findById(item.getId()).orElseThrow().isDeleted(), "Item stays deleted");
 
@@ -783,6 +790,76 @@ public class ItemControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFor(ADMIN_LOGIN)))
                 .andExpect(status().isOk());
         assertFalse(itemRepository.findById(item.getId()).orElseThrow().isDeleted(), "Item restored");
+    }
+
+    /**
+     * Restoring undoes a deletion: without any delete permission, a user can't
+     * restore even their own item.
+     */
+    @Test
+    @Transactional
+    public void restoreItem_withoutDeletePermission_returns403() throws Exception {
+        clearItems();
+        Item item = saveDocItem(userEntity(USER_LOGIN), "User item", "Owned by test user");
+        item.setDeleted(true);
+        itemRepository.save(item);
+
+        mockMvc.perform(post("/items/" + item.getId() + "/restore")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFor(USER_LOGIN)))
+                .andExpect(status().isForbidden());
+        assertTrue(itemRepository.findById(item.getId()).orElseThrow().isDeleted(), "Item stays deleted");
+    }
+
+    // ==================== Ownership: update ====================
+
+    /**
+     * A user with item:update-self can update their own item, not another
+     * user's item.
+     */
+    @Test
+    @Transactional
+    public void updateItem_withUpdateSelf_onlyOwnItems() throws Exception {
+        clearItems();
+        Item own = saveDocItem(userEntity(MANAGER_LOGIN), "Manager item", "Owned by test manager");
+        Item other = saveDocItem(userEntity(ADMIN_LOGIN), "Admin item", "Owned by admin");
+        String managerToken = tokenFor(MANAGER_LOGIN);
+
+        mockMvc.perform(put("/items/" + own.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(itemJson("Renamed", "Own item")))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/items/" + other.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(itemJson("Taken over", "Not allowed")))
+                .andExpect(status().isForbidden());
+        assertEquals("Admin item", itemRepository.findById(other.getId()).orElseThrow().getName());
+    }
+
+    /**
+     * A user with item:delete-self can delete their own item, not another
+     * user's item.
+     */
+    @Test
+    @Transactional
+    public void deleteItem_withDeleteSelf_onlyOwnItems() throws Exception {
+        clearItems();
+        Item own = saveDocItem(userEntity(MANAGER_LOGIN), "Manager item", "Owned by test manager");
+        Item other = saveDocItem(userEntity(ADMIN_LOGIN), "Admin item", "Owned by admin");
+        String managerToken = tokenFor(MANAGER_LOGIN);
+
+        mockMvc.perform(delete("/items/" + other.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
+                .andExpect(status().isForbidden());
+        assertFalse(itemRepository.findById(other.getId()).orElseThrow().isDeleted(), "Other item kept");
+
+        mockMvc.perform(delete("/items/" + own.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
+                .andExpect(status().isNoContent());
+        assertTrue(itemRepository.findById(own.getId()).isEmpty(), "Own item no longer active");
+        assertTrue(itemRepository.findAllIncludingDeleted().stream()
+                .anyMatch(item -> item.getId().equals(own.getId()) && item.isDeleted()), "Own item soft-deleted");
     }
 
     // ==================== Items without author ====================
@@ -804,12 +881,12 @@ public class ItemControllerTest {
     }
 
     /**
-     * Nobody is the author of an item without author: a non-admin can't update
-     * or delete it (403, not a 500).
+     * Nobody is the author of an item without author: without the -all
+     * permissions, a user can't update or delete it (403, not a 500).
      */
     @Test
     @Transactional
-    public void updateAndDeleteItem_withoutAuthor_asNonAdmin_returns403() throws Exception {
+    public void updateAndDeleteItem_withoutAuthor_withoutAllPermissions_returns403() throws Exception {
         clearItems();
         Item item = saveDocItem(null, "Orphan item", "Author permanently deleted");
         String managerToken = tokenFor(MANAGER_LOGIN);

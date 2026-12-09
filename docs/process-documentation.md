@@ -413,10 +413,11 @@ _Sequence Diagram showing JWT authentication and request handling flow._
 
 | File                                | Description                                                        |
 | ----------------------------------- | ------------------------------------------------------------------ |
+| `AuthenticatedUser.java`            | Bean giving the services the authenticated user's id and permissions; `canActOn()` checks a `-self` / `-all` permission pair on a resource. |
 | `CustomAccessDeniedHandler.java`    | Handles authenticated-but-forbidden requests (403) with localized error messages. |
 | `JwtAuthFilter.java`                | Authentication filter that processes tokens for incoming requests. |
 | `Permission.java`                   | Interface of a local permission (`getPermission()`, e.g. `item:read`). |
-| `PermissionEnum.java`               | The template's local permissions (`item:*`). The global ones (`user:*`) come from `spring-auth` in the JWT and are never listed locally. |
+| `PermissionEnum.java`               | The template's local permissions (`item:*`, with `-self` / `-all` pairs for update and delete). The global ones (`user:*`) come from `spring-auth` in the JWT and are never listed locally. |
 | `MainRoleEnum.java`                 | Read-only mirror of the main roles (USER, MANAGER, ADMIN) owned by `spring-auth`; not persisted, read from the JWT `mainRole` claim. |
 | `LocalRole.java`                    | Interface of a local role (name, description, permissions), implemented by the application's `LocalRoleEnum`. |
 | `RoleDefinitions.java`              | Interface through which the application defines the local permissions of each main role and its local roles (implemented by `app/security/AppRoleDefinitions`). |

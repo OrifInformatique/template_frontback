@@ -85,20 +85,22 @@ public class ItemController {
     }
 
     /**
-     * Updates the name and description of an item.
+     * Updates the name and description of an item: one's own items with
+     * item:update-self, any item with item:update-all (checked by ItemService).
      *
      * @param id      the item id
      * @param request the new name and description
      * @return 200 with the updated item
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('item:update')")
+    @PreAuthorize("hasAnyAuthority('item:update-self', 'item:update-all')")
     public ResponseEntity<ItemDto> updateItem(@PathVariable Long id, @RequestBody @Valid ItemRequestDto request) {
         return ResponseEntity.ok(ItemDto.from(itemService.updateItem(id, request.toItem())));
     }
 
     /**
-     * Deletes an item.
+     * Deletes an item: one's own items with item:delete-self, any item with
+     * item:delete-all (checked by ItemService).
      *
      * @param id        the item id
      * @param permanent true to remove the item from the database, false
@@ -106,7 +108,7 @@ public class ItemController {
      * @return 204 No Content
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('item:delete') || ((hasRole('ROLE_USER') || hasRole('ROLE_ADMIN')) && hasAuthority('item:write'))")
+    @PreAuthorize("hasAnyAuthority('item:delete-self', 'item:delete-all')")
     public ResponseEntity<Void> deleteItem(@PathVariable Long id,
             @RequestParam(defaultValue = "false") boolean permanent) {
         if (permanent) {
@@ -118,13 +120,15 @@ public class ItemController {
     }
 
     /**
-     * Restores a soft-deleted item.
+     * Restores a soft-deleted item, which undoes a deletion and so needs the
+     * same permissions: one's own items with item:delete-self, any item with
+     * item:delete-all (checked by ItemService).
      *
      * @param id the item id
      * @return 200 with the restored item
      */
     @PostMapping("/{id}/restore")
-    @PreAuthorize("hasAuthority('item:update')")
+    @PreAuthorize("hasAnyAuthority('item:delete-self', 'item:delete-all')")
     public ResponseEntity<ItemDto> restoreItem(@PathVariable Long id) {
         return ResponseEntity.ok(ItemDto.from(itemService.restoreItem(id)));
     }

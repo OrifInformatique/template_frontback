@@ -8,16 +8,15 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import ch.sectioninformatique.template.template.common.DeletionFilter;
 import ch.sectioninformatique.template.template.item.ItemExceptions.ItemNotFoundException;
 import ch.sectioninformatique.template.template.item.ItemExceptions.UnauthorizedItemException;
+import ch.sectioninformatique.template.template.security.AuthenticatedUser;
+import ch.sectioninformatique.template.template.security.Permission;
+import ch.sectioninformatique.template.template.security.PermissionEnum;
 import ch.sectioninformatique.template.template.user.User;
-import ch.sectioninformatique.template.template.user.UserDto;
 import ch.sectioninformatique.template.template.user.UserExceptions.UserNotFoundException;
 import ch.sectioninformatique.template.template.user.UserRepository;
 
@@ -32,37 +31,62 @@ public class ItemService {
 
     private static final Logger logger = LoggerFactory.getLogger(ItemService.class);
 
+    /**
+     * The operations on an existing item, with the permissions allowing them on
+     * one's own items ({@code self}) or on every item ({@code all}). Restoring
+     * undoes a deletion, so it needs the delete permissions.
+     */
+    private enum Operation {
+        UPDATE(PermissionEnum.ITEM_UPDATE_SELF, PermissionEnum.ITEM_UPDATE_ALL),
+        DELETE(PermissionEnum.ITEM_DELETE_SELF, PermissionEnum.ITEM_DELETE_ALL),
+        RESTORE(PermissionEnum.ITEM_DELETE_SELF, PermissionEnum.ITEM_DELETE_ALL);
+
+        private final Permission self;
+        private final Permission all;
+
+        Operation(Permission self, Permission all) {
+            this.self = self;
+            this.all = all;
+        }
+    }
+
     @Autowired
     private ItemRepository itemRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private AuthenticatedUser authenticatedUser;
 
     /**
      * Constructs a new ItemService with the required repositories.
      *
-     * @param itemRepository Repository for item operations
-     * @param userRepository Repository for user operations
+     * @param itemRepository    Repository for item operations
+     * @param userRepository    Repository for user operations
+     * @param entityManager     The JPA entity manager
+     * @param authenticatedUser The user of the authenticated request
      */
-    public ItemService(ItemRepository itemRepository, UserRepository userRepository, EntityManager entityManager) {
+    public ItemService(ItemRepository itemRepository, UserRepository userRepository, EntityManager entityManager,
+            AuthenticatedUser authenticatedUser) {
         this.itemRepository = itemRepository;
         this.userRepository = userRepository;
         this.entityManager = entityManager;
+        this.authenticatedUser = authenticatedUser;
     }
 
 
 
     /**
      * Restore a soft-deleted item by its ID.
-     * Only the item's author or users with admin privileges can restore an item.
+     * Needs item:delete-self for one's own items, item:delete-all for any item.
      * @param id The unique identifier of the item to restore
      * @throws ItemNotFoundException if the item is not found
      * @throws UnauthorizedItemException if the current user is not authorized to restore the item
      * @return the restored item
      */
     public Item restoreItem(Long id) {
-        Item item = findModifiableItem(id, "restore");
+        Item item = findModifiableItem(id, Operation.RESTORE);
 
         item.setDeleted(false);
         return itemRepository.save(item);
@@ -78,54 +102,41 @@ public class ItemService {
      * @throws UserNotFoundException if no local user has the authenticated id
      */
     private User getCurrentUser() {
-        UserDto principal = (UserDto) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        return userRepository.findById(principal.getId())
+        return userRepository.findById(authenticatedUser.id())
             .orElseThrow(UserNotFoundException::new);
     }
 
     /**
-     * Checks whether a user is the author of an item. An item whose author was
-     * permanently deleted (author set to null) has no author anymore.
+     * Checks whether the authenticated user is the author of an item. An item
+     * whose author was permanently deleted (author set to null) has no author
+     * anymore.
      *
      * @param item The item
-     * @param user The user
-     * @return true if the user is the item's author
+     * @return true if the authenticated user is the item's author
      */
-    private boolean isAuthor(Item item, User user) {
-        return item.getAuthor() != null && item.getAuthor().getId() == user.getId();
+    private boolean isAuthor(Item item) {
+        return item.getAuthor() != null && item.getAuthor().getId() == authenticatedUser.id();
     }
 
     /**
-     * Checks whether the authenticated user is an administrator, who may modify
-     * any item.
-     *
-     * @return true if the user has the ROLE_ADMIN or ROLE_SUPER_ADMIN authority
-     */
-    private boolean isAdmin() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))
-            || authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"));
-    }
-
-    /**
-     * Finds an item the authenticated user may modify (update, delete, restore):
-     * an administrator may modify any item, other users only their own items.
-     * Soft-deleted items are found too.
+     * Finds an item the authenticated user may modify: any item with the
+     * operation's {@code -all} permission, only their own items with its
+     * {@code -self} permission. Soft-deleted items are found too.
      *
      * @param id        The id of the item
-     * @param operation The attempted operation, for the error
+     * @param operation The attempted operation
      * @return The item
      * @throws ItemNotFoundException if no item has this id
-     * @throws UnauthorizedItemException if the user is neither an administrator
-     *                                   nor the author of the item
+     * @throws UnauthorizedItemException if the user may not do this operation
+     *                                   on this item
      */
-    private Item findModifiableItem(Long id, String operation) {
+    private Item findModifiableItem(Long id, Operation operation) {
         Item item = itemRepository.findById(id)
             .orElseThrow(() -> new ItemNotFoundException(id));
 
-        if (!isAdmin() && !isAuthor(item, getCurrentUser())) {
-            logger.debug("Authorization failed - User is not the author of item {}", id);
-            throw new UnauthorizedItemException(operation);
+        if (!authenticatedUser.canActOn(isAuthor(item), operation.self, operation.all)) {
+            logger.debug("Authorization failed - User may not {} item {}", operation, id);
+            throw new UnauthorizedItemException(operation.name().toLowerCase());
         }
         return item;
     }
@@ -172,35 +183,35 @@ public class ItemService {
 
     /**
      * Deletes an item from the system.
-     * Only the item's author or users with admin privileges can delete an item.
+     * Needs item:delete-self for one's own items, item:delete-all for any item.
      *
      * @param id The unique identifier of the item to delete
      * @throws ItemNotFoundException if the item is not found
      * @throws UnauthorizedItemException if the current user is not authorized to delete the item
      */
     public void deleteItem(final Long id) {
-        findModifiableItem(id, "delete");
+        findModifiableItem(id, Operation.DELETE);
 
         itemRepository.deleteById(id);
     }
 
     /**
      * Permanently deletes an item from the system.
-     * Only the item's author or users with admin privileges can delete an item.
+     * Needs item:delete-self for one's own items, item:delete-all for any item.
      *
      * @param id The unique identifier of the item to delete
      * @throws ItemNotFoundException if the item is not found
      * @throws UnauthorizedItemException if the current user is not authorized to delete the item
      */
     public void deletePermanentById(Long id) {
-        findModifiableItem(id, "delete");
+        findModifiableItem(id, Operation.DELETE);
 
         itemRepository.deletePermanentlyById(id);
     }
 
     /**
      * Updates an existing item in the system.
-     * Only the item's author or users with admin privileges can update an item.
+     * Needs item:update-self for one's own items, item:update-all for any item.
      *
      * @param id The unique identifier of the item to update
      * @param newItem The new item data to apply
@@ -209,10 +220,10 @@ public class ItemService {
      * @throws UnauthorizedItemException if the current user is not authorized to update the item
      */
     public Item updateItem(Long id, Item newItem) {
-        Item item = findModifiableItem(id, "update");
+        Item item = findModifiableItem(id, Operation.UPDATE);
 
         // Only the content changes: the author stays the item's creator,
-        // even when an admin updates someone else's item
+        // even when someone else's item is updated with item:update-all
         item.setName(newItem.getName());
         item.setDescription(newItem.getDescription());
         logger.debug("Item updated successfully - ID: {}, New name: {}", id, newItem.getName());

@@ -62,7 +62,7 @@ class RoleServiceTest {
                 .build();
 
         assertEquals(Set.of("ROLE_USER", "ROLE_LOCAL_MANAGER",
-                "item:read", "item:write", "item:update", "item:delete"),
+                "item:read", "item:write", "item:update-self", "item:delete-self"),
                 names(roleService.authoritiesOf(user)));
     }
 
@@ -85,7 +85,7 @@ class RoleServiceTest {
         assertEquals(List.of("ADMIN", "MANAGER", "USER"),
                 roles.stream().map(RoleDto::name).sorted().toList());
         RoleDto manager = roles.stream().filter(r -> r.name().equals("MANAGER")).findFirst().orElseThrow();
-        assertEquals(List.of("item:read", "item:update", "item:write"), manager.permissions());
+        assertEquals(List.of("item:delete-self", "item:read", "item:update-self", "item:write"), manager.permissions());
     }
 
     /** GET /roles lists the persisted local roles with their declared permissions. */
@@ -97,6 +97,6 @@ class RoleServiceTest {
 
         assertEquals(1, roles.size());
         assertEquals("LOCAL", roles.get(0).type());
-        assertEquals(List.of("item:delete", "item:read", "item:update", "item:write"), roles.get(0).permissions());
+        assertEquals(List.of("item:delete-self", "item:read", "item:update-self", "item:write"), roles.get(0).permissions());
     }
 }

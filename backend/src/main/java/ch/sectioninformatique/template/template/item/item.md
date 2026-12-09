@@ -93,14 +93,15 @@ Every endpoint returns items as `ItemDto` and errors as the standard `ErrorRespo
 | `GET /items?status=ACTIVE\|DELETED\|ALL` | `item:read` | `200`, the items (`ACTIVE` by default, case-insensitive) |
 | `GET /items/{id}` | `item:read` | `200`, the item, soft-deleted or not; `404` if unknown |
 | `POST /items` | `item:write` | `201`, the created item, with its URL in the `Location` header |
-| `PUT /items/{id}` | `item:update` | `200`, the updated item |
-| `DELETE /items/{id}?permanent=false` | `item:delete`, or `item:write` for users and admins | `204`; `permanent=true` removes the item from the database |
-| `POST /items/{id}/restore` | `item:update` | `200`, the restored item |
+| `PUT /items/{id}` | `item:update-self` or `item:update-all` | `200`, the updated item |
+| `DELETE /items/{id}?permanent=false` | `item:delete-self` or `item:delete-all` | `204`; `permanent=true` removes the item from the database |
+| `POST /items/{id}/restore` | `item:delete-self` or `item:delete-all` | `200`, the restored item |
 
 `POST` and `PUT` accept an `ItemRequestDto` (`name`, required, and `description`,
 at most 1000 characters): the id, author and deletion state can't be sent.
-Updating, deleting and restoring an item is allowed to its author and to
-administrators only (`ItemService.findModifiableItem()`).
+With a `-self` permission, updating, deleting and restoring is allowed on the
+user's own items only; with an `-all` permission, on every item
+(`ItemService.findModifiableItem()`).
 
 ### Security
 
@@ -110,10 +111,17 @@ The permissions used are :
 
 * `item:read` → reading items,
 * `item:write` → creating items,
-* `item:update` → updating items,
-* `item:delete` → deleting items.
+* `item:update-self` → updating one's own items,
+* `item:update-all` → updating every item,
+* `item:delete-self` → deleting and restoring one's own items,
+* `item:delete-all` → deleting and restoring every item.
 
-The controller passes the requests to `ItemService`, where additional authorization checks are performed, such as checking whether the user is the item's author.
+Restoring undoes a deletion, so it needs the delete permissions. An `-all`
+permission covers one's own items too.
+
+The controller requires either permission of the pair; `ItemService` then
+checks the item itself: with only the `-self` permission, the user must be the
+item's author.
 
 
 ---
@@ -286,9 +294,8 @@ Before deleting, it checks the user's permissions.
 
 An item can be deleted by :
 
-* its author,
-* an administrator (`ROLE_ADMIN`),
-* a super administrator (`ROLE_SUPER_ADMIN`).
+* its author, with `item:delete-self`,
+* any user with `item:delete-all`.
 
 If the user is not authorized, an `UnauthorizedItemException` is thrown.
 
@@ -301,7 +308,8 @@ Permanently deletes an item from the database.
 Unlike `deleteItem()`, this does not use soft deletion.
 
 Like `updateItem()`, `deleteItem()` and `restoreItem()`, it goes through
-`findModifiableItem()`: only the item's author or an administrator can do it.
+`findModifiableItem()`: its author with `item:delete-self`, or any user with
+`item:delete-all`.
 If the item does not exist, an `ItemNotFoundException` (404) is thrown; if the
 user is not allowed, an `UnauthorizedItemException` (403).
 
@@ -311,7 +319,8 @@ Updates an existing item.
 
 The method first checks the current user and the item.
 
-Only the item's author, an administrator, or a super administrator can update it.
+It can be updated by its author with `item:update-self`, or by any user with
+`item:update-all`.
 
 It updates :
 
@@ -319,7 +328,7 @@ It updates :
 * `description`
 
 and then saves the updated item. The `author` is not changed: it stays the
-item's creator, even when an administrator updates someone else's item.
+item's creator, even when someone else's item is updated with `item:update-all`.
 
 If the item does not exist, an `ItemNotFoundException` is thrown.
 
@@ -327,19 +336,20 @@ If the user is not allowed to modify it, an `UnauthorizedItemException` is throw
 
 ### Authorization
 
-The service uses Spring Security to check the current user's roles.
+Each operation on an existing item has a pair of permissions (`ItemService.Operation`):
+`UPDATE` → `item:update-self` / `item:update-all`, `DELETE` and `RESTORE` →
+`item:delete-self` / `item:delete-all`. `findModifiableItem()` checks them with
+`AuthenticatedUser.canActOn()` (see `security/security.md`):
 
 ```text
-Current user
-     ↓
-Spring Security
-     ↓
-Is ADMIN / SUPER_ADMIN?
+Has the -all permission?
      ↓
 Yes → allowed
-No  → check if user is the item's author
+No  → is the user the item's author, with the -self permission?
      ↓
-   allowed / unauthorized
+   allowed / UnauthorizedItemException (403)
 ```
 
-This prevents regular users from modifying or deleting items belonging to other users.
+This prevents users without an `-all` permission from modifying or deleting
+items belonging to other users. An item without author (its author was
+permanently deleted) can only be modified with an `-all` permission.

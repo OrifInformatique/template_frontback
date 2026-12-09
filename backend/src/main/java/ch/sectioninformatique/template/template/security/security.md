@@ -1,6 +1,7 @@
 # SECURITY PACKAGE
 
 ## Table of Contents
+- [AuthenticatedUser.java](#authenticateduserjava)
 - [CustomAccessDenierHandler.java](#customaccessdenierhandlerjava)
 
     - [handle()](#handle)
@@ -55,6 +56,29 @@
 - [WebConfig.java](#webconfigjava)
     - [corsFilter()](#corsfilter)
 - [Tests](#tests)
+
+## *AuthenticatedUser.java*
+
+`AuthenticatedUser` is a Spring bean (`@Component("authenticatedUser")`) giving
+the services access to the user of the authenticated request, for the
+authorization checks `@PreAuthorize` can't make because they depend on the
+resource (e.g. whether the user is the item's author).
+
+* `hasPermission(Permission)` → whether the user has a permission, local or from spring-auth,
+* `id()` → the id of the user (the spring-auth id, also the local user id),
+* `canActOn(isOwner, self, all)` → whether the user may act on a resource: with
+  the `all` permission on any resource, with the `self` permission only on their own.
+
+Permissions on owned resources come in `-self` / `-all` pairs (e.g.
+`item:update-self` / `item:update-all`): the controller requires either one
+(`hasAnyAuthority(...)`), the service checks the resource with `canActOn()`.
+An application module does the same with its own pairs from `AppPermissionEnum`.
+
+The bean is also usable in security expressions:
+`@PreAuthorize("@authenticatedUser.hasPermission(...)")`.
+
+
+---
 
 ## *CustomAccessDenierHandler.java*
 
@@ -118,7 +142,9 @@ request (`lang` parameter, otherwise `Accept-Language`).
 
 `PermissionEnum` is an enumeration that defines the **local** permissions of the template's modules.
 
-Each permission represents an action that can be performed on items.
+Each permission represents an action that can be performed on items. The
+`-self` / `-all` pairs allow the action on one's own items only, or on every
+item (see [AuthenticatedUser.java](#authenticateduserjava)).
 
 The **global** permissions (`user:read`, `user:write`, `user:update`, `user:delete`) are not listed here: they are owned by spring-auth, arrive in the JWT `permissions` claim, and must never be granted locally.
 
@@ -126,10 +152,10 @@ It contains :
 
 * `ITEM_READ`,
 * `ITEM_WRITE`,
-* `ITEM_UPDATE`,
-* `ITEM_DELETE`
+* `ITEM_UPDATE_SELF`, `ITEM_UPDATE_ALL`,
+* `ITEM_DELETE_SELF`, `ITEM_DELETE_ALL` (delete and restore)
 
-Each enum value has a corresponding permission string, such as `item:update`.
+Each enum value has a corresponding permission string, such as `item:update-self`.
 
 The `getPermission()` method returns this string so it can be used by Spring Security for authorization checks.
 
@@ -202,10 +228,11 @@ Their **global** permissions (e.g. `user:read`) are granted by `spring-auth` in 
 In the application, `AppRoleDefinitions` grants by default:
 
 * `USER` → can read items,
-* `MANAGER` → can read, create, and update items,
-* `ADMIN` → has all item permissions, including deletion,
+* `MANAGER` → can read and create items, and update, delete and restore their own (`-self`),
+* `ADMIN` → can read and create items, and update, delete and restore every item (`-all`),
 
-and declares the local role `LOCAL_MANAGER`, which has all item permissions.
+and declares the local role `LOCAL_MANAGER`, which can read and create items, and
+update, delete and restore its own.
 
 ### *RoleService.java*
 

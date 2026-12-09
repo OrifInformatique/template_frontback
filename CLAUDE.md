@@ -64,7 +64,7 @@ The template **never imports** `app` (enforced by `TemplateArchitectureTest`, Ar
 Each domain module generally follows Controller → Service → Repository, e.g. for `item`:
 
 - `ItemController` — `@RestController`, endpoints guarded with `@PreAuthorize("hasAuthority('item:read')")` etc.
-- `ItemService` — business logic, authorization checks against the authenticated user (author-or-admin ownership checks), talks to repositories
+- `ItemService` — business logic, ownership checks on the item through `security/AuthenticatedUser.canActOn()` (`item:update-self`/`-all`, `item:delete-self`/`-all`; restore uses the delete pair), talks to repositories
 - `ItemRepository` (+ `ItemRepositoryImpl` for custom queries) — Spring Data JPA
 - `ItemExceptions` — nested custom exceptions for this domain, thrown from the service and caught by the global handler
 - `ItemBuilder`, `ItemSeeder`, `ItemDto`, `ItemRequestDto` — builder, dev data seeding, response DTO, request DTO (only the client-settable fields)

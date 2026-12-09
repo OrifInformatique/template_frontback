@@ -37,6 +37,11 @@ To add a local role, add a constant here.
 
 The permissions can then be granted to roles in `AppRoleDefinitions` and `LocalRoleEnum`, together with the template's permissions (`PermissionEnum`, e.g. `ITEM_READ`), and checked in the controllers with `@PreAuthorize("hasAuthority('order:read')")`.
 
+For actions on owned resources, follow the `item` module: a `-self` / `-all` pair
+(e.g. `ORDER_UPDATE_SELF("order:update-self")`, `ORDER_UPDATE_ALL("order:update-all")`),
+required by the controller with `hasAnyAuthority(...)` and checked on the resource
+by the service with `AuthenticatedUser.canActOn()`.
+
 
 ## Adding a domain module
 

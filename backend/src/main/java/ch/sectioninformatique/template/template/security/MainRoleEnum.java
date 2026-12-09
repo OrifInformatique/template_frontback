@@ -23,8 +23,8 @@ public enum MainRoleEnum {
     /** Basic user role. */
     USER("Basic user role with read-only access"),
 
-    /** Manager role with extended permissions, without deletion. */
-    MANAGER("Manager role with item management, without deletion"),
+    /** Manager role managing their own items. */
+    MANAGER("Manager role managing their own items"),
 
     /** Administrator role with full access to resources. */
     ADMIN("Administrator role with full access to resources");

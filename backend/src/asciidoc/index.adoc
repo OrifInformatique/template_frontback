@@ -592,6 +592,8 @@ include::{snippets}/items/create/401/missing-token/http-response.adoc[]
 === 4.6 Update Item
 This is an example output for the `PUT /items/{id}` endpoint when the caller updates their own item.
 
+Requires `item:update-self` (own items only) or `item:update-all` (every item).
+
 .request
 include::{snippets}/items/update-own/http-request.adoc[]
 
@@ -639,7 +641,7 @@ include::{snippets}/items/delete-soft/http-request.adoc[]
 .response
 include::{snippets}/items/delete-soft/http-response.adoc[]
 
-Requires the `item:delete` authority (ADMIN role in the default permission model).
+Requires `item:delete-self` (own items only) or `item:delete-all` (every item).
 
 ==== 4.7.1 Delete Item (Permanent)
 This is an example output for the `DELETE /items/{id}?permanent=true` endpoint.
@@ -678,6 +680,8 @@ include::{snippets}/items/delete/401/missing-token/http-response.adoc[]
 
 === 4.8 Restore Item
 This is an example output for the `POST /items/{id}/restore` endpoint: the soft-deleted item is restored and returned.
+
+Restoring undoes a deletion, so it requires the same authority: `item:delete-self` (own items only) or `item:delete-all` (every item).
 
 .request
 include::{snippets}/items/restore/http-request.adoc[]

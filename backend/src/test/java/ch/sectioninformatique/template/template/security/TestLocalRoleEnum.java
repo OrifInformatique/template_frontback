@@ -1,8 +1,8 @@
 package ch.sectioninformatique.template.template.security;
 
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_READ;
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_WRITE;
 
 import java.util.Set;
@@ -13,12 +13,12 @@ import java.util.Set;
  */
 public enum TestLocalRoleEnum implements LocalRole {
 
-    /** A local role granting every item permission. */
+    /** A local role managing its own items. */
     LOCAL_MANAGER("Example of local application role", Set.of(
             ITEM_READ,
             ITEM_WRITE,
-            ITEM_UPDATE,
-            ITEM_DELETE));
+            ITEM_UPDATE_SELF,
+            ITEM_DELETE_SELF));
 
     private final String description;
 

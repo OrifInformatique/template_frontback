@@ -1,8 +1,10 @@
 package ch.sectioninformatique.template.template.security;
 
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE_ALL;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_READ;
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE_ALL;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_WRITE;
 
 import java.util.Collection;
@@ -27,8 +29,8 @@ public class TestRoleDefinitions implements RoleDefinitions {
 
     private static final Map<MainRoleEnum, Set<Permission>> MAIN_ROLE_PERMISSIONS = new EnumMap<>(Map.of(
             MainRoleEnum.USER, Set.of(ITEM_READ),
-            MainRoleEnum.MANAGER, Set.of(ITEM_READ, ITEM_WRITE, ITEM_UPDATE),
-            MainRoleEnum.ADMIN, Set.of(ITEM_READ, ITEM_WRITE, ITEM_UPDATE, ITEM_DELETE)));
+            MainRoleEnum.MANAGER, Set.of(ITEM_READ, ITEM_WRITE, ITEM_UPDATE_SELF, ITEM_DELETE_SELF),
+            MainRoleEnum.ADMIN, Set.of(ITEM_READ, ITEM_WRITE, ITEM_UPDATE_ALL, ITEM_DELETE_ALL)));
 
     @Override
     public Set<Permission> localPermissionsOf(MainRoleEnum mainRole) {

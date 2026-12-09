@@ -11,12 +11,22 @@ package ch.sectioninformatique.template.template.security;
  * {@code permissions} claim, and must never be granted locally. An application
  * declares its own local permissions in a separate enum implementing
  * {@link Permission}, never here.
+ *
+ * <p>The {@code -self} / {@code -all} pairs allow an action on one's own items
+ * only, or on every item (see {@link AuthenticatedUser#canActOn}). An
+ * {@code -all} permission covers one's own items too.
  */
 public enum PermissionEnum implements Permission {
     ITEM_READ("item:read"),
     ITEM_WRITE("item:write"),
-    ITEM_UPDATE("item:update"),
-    ITEM_DELETE("item:delete");
+    /** Update one's own items */
+    ITEM_UPDATE_SELF("item:update-self"),
+    /** Update every item, including other users' */
+    ITEM_UPDATE_ALL("item:update-all"),
+    /** Delete and restore one's own items */
+    ITEM_DELETE_SELF("item:delete-self"),
+    /** Delete and restore every item, including other users' */
+    ITEM_DELETE_ALL("item:delete-all");
 
     /** The string representation of the permission used in Spring Security */
     private final String permission;

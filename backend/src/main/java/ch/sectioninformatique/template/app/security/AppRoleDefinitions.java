@@ -1,8 +1,10 @@
 package ch.sectioninformatique.template.app.security;
 
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE_ALL;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_DELETE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_READ;
-import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE_ALL;
+import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_UPDATE_SELF;
 import static ch.sectioninformatique.template.template.security.PermissionEnum.ITEM_WRITE;
 
 import java.util.Collection;
@@ -41,17 +43,18 @@ public class AppRoleDefinitions implements RoleDefinitions {
             // Read access to items
             MainRoleEnum.USER, Set.of(
                     ITEM_READ),
-            // Items management, without deletion
+            // Creates items, updates, deletes and restores their own
             MainRoleEnum.MANAGER, Set.of(
                     ITEM_READ,
                     ITEM_WRITE,
-                    ITEM_UPDATE),
-            // Full access to items
+                    ITEM_UPDATE_SELF,
+                    ITEM_DELETE_SELF),
+            // Full access to every item
             MainRoleEnum.ADMIN, Set.of(
                     ITEM_READ,
                     ITEM_WRITE,
-                    ITEM_UPDATE,
-                    ITEM_DELETE)));
+                    ITEM_UPDATE_ALL,
+                    ITEM_DELETE_ALL)));
 
     @Override
     public Set<Permission> localPermissionsOf(MainRoleEnum mainRole) {
