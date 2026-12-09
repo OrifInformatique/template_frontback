@@ -31,6 +31,7 @@ Template to start developing a new REST API application with Spring Boot.
     - [Run test environment using docker](#run-test-environment-using-docker)
     - [Do actions from within Docker (CLI)](#do-actions-from-within-docker-cli)
   - [Database schema (Flyway)](#database-schema-flyway)
+    - [Existing database](#existing-database)
   - [Production deployment (Jelastic)](#production-deployment-jelastic)
   - [What's next ?](#whats-next)
     - [Template and application code](#template-and-application-code)
@@ -132,6 +133,17 @@ docker compose down -v
 docker compose up
 ```
 
+### Existing database
+
+To connect the backend to a database that already contains tables (e.g. the database of a legacy application being replaced), set `FLYWAY_BASELINE_ON_MIGRATE=true`. Without it, Flyway refuses a non-empty schema without history table ("Found non-empty schema(s) ... but no schema history table").
+
+Flyway then records a baseline at version `0` in `flyway_schema_history` and applies every migration, `V1` included. Keep in mind:
+
+- **Name conflicts**: the migrations create `users`, `roles`, `users_app_specific_roles` and `items`. If the existing database already has one of these tables, the migration fails. In that case, prefer a separate database for the backend on the same server, and reach the legacy tables through their schema (`@Table(schema = "legacy_db")`) or a second datasource.
+- **Validation**: Hibernate only validates the tables mapped by an entity, the other legacy tables are ignored. If you map an existing table, its column types must match the entity's (e.g. `TINYINT(1)` for a `boolean`), and don't write a migration creating it: it already exists.
+- **Don't use it for a dev database created before Flyway** (see above): its tables have the template's names, recreate it instead.
+- The variable is only read when the history table doesn't exist yet: once the baseline is recorded, it has no effect any more.
+
 ## Production deployment (Jelastic)
 
 In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
@@ -154,6 +166,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
 | `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
+| `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
 
 4. Start the jar with `java -jar spring-template-<version>.jar`.
 

@@ -45,6 +45,8 @@ to [spring-auth](https://github.com/OrifInformatique/spring-auth).
   ArchUnit test.
 - Database schema managed by Flyway: template migrations `V1`–`V999`,
   application migrations `V1000` and up. Hibernate only validates the schema.
+  `FLYWAY_BASELINE_ON_MIGRATE=true` lets the backend start on a database that
+  already contains tables (e.g. shared with a legacy application).
 - Standardized JSON error responses, with messages in English and French
   (`lang` parameter or `Accept-Language`).
 - CORS origins configured with `CORS_ALLOWED_ORIGINS`.
