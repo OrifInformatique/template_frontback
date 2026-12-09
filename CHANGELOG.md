@@ -35,7 +35,11 @@ to [spring-auth](https://github.com/OrifInformatique/spring-auth).
   local roles defined by the application, endpoints protected by permissions
   (`GET /roles` lists both kinds).
 - `item` module: a complete CRUD example (with soft delete and restoration) to
-  copy when adding a domain module.
+  copy when adding a domain module. Updating, deleting and restoring an item
+  need a `-self` permission (own items only) or an `-all` permission (every
+  item): `item:update-self` / `item:update-all`, `item:delete-self` /
+  `item:delete-all` (restoring uses the delete permissions). The
+  `AuthenticatedUser` bean checks such a pair, for reuse in other modules.
 - Code split between `template` (shared by every forked application, never
   modified there) and `app` (what each application adapts), checked by an
   ArchUnit test.
