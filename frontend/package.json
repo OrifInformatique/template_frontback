@@ -1,0 +1,59 @@
+{
+  "name": "react-project-template",
+  "version": "1.0.0",
+  "description": "Starting template for a React projet using Tailwind, built with Webpack.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "build": "webpack --mode production",
+    "serve": "webpack serve",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrifInformatique/react-project-template"
+  },
+  "author": "Orif Pomy - Section informatique",
+  "license": "ISC",
+  "dependencies": {
+    "@orif-informatique/react-components-library": "^1.6.0",
+    "axios": "^1.20.0",
+    "clsx": "^2.1.1",
+    "i18next": "^26.4.2",
+    "i18next-browser-languagedetector": "^8.2.1",
+    "prop-types": "^15.8.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-i18next": "^17.0.15",
+    "react-router-dom": "^7.18.7",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.0.6",
+    "@babel/preset-env": "^8.0.6",
+    "@babel/preset-react": "^8.0.1",
+    "@chromatic-com/storybook": "^5.3.1",
+    "@storybook/addon-docs": "^10.6.0",
+    "@storybook/addon-onboarding": "^10.6.0",
+    "@storybook/addon-styling-webpack": "^3.0.2",
+    "@storybook/addon-webpack5-compiler-swc": "^4.0.3",
+    "@storybook/react-webpack5": "^10.6.0",
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/postcss": "^4.3.3",
+    "autoprefixer": "^10.4.21",
+    "babel-loader": "^10.1.1",
+    "copy-webpack-plugin": "^14.0.0",
+    "css-loader": "^7.1.5",
+    "dotenv": "^18.0.4",
+    "html-webpack-plugin": "^5.6.8",
+    "postcss": "^8.5.28",
+    "postcss-loader": "^8.2.1",
+    "storybook": "^10.6.0",
+    "style-loader": "^4.0.0",
+    "tailwindcss": "^4.3.3",
+    "webpack": "^5.111.1",
+    "webpack-cli": "^7.2.3",
+    "webpack-dev-server": "^6.0.0"
+  }
+}
