@@ -12,7 +12,7 @@
     </parent>
     <groupId>ch.sectioninformatique</groupId>
     <artifactId>spring-template</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0-SNAPSHOT</version>
     <name>spring-template</name>
     <description>Template for a Rest API application with Spring Boot</description>
     <url />
