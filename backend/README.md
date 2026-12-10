@@ -33,6 +33,7 @@ Template to start developing a new REST API application with Spring Boot.
   - [Database schema (Flyway)](#database-schema-flyway)
     - [Existing database](#existing-database)
   - [Production deployment (Jelastic)](#production-deployment-jelastic)
+    - [spring-auth on the same Jelastic platform](#spring-auth-on-the-same-jelastic-platform)
   - [What's next ?](#whats-next)
     - [Template and application code](#template-and-application-code)
   - [Microsoft Entra Azure AD oAuth2](#microsoft-entra-azure-ad-oauth2)
@@ -158,7 +159,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `PORT` | Tomcat port (default `8080`) |
 | `SPRING_DATASOURCE_URL` | e.g. `jdbc:mariadb://<host>:3306/<database>` |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
-| `SPRING_AUTH_URL` | Base URL of spring-auth |
+| `SPRING_AUTH_URL` | Base URL of spring-auth (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
 | `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's |
 | `SECURITY_JWT_TOKEN_ACCESS_TOKEN_LIFETIME`, `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` | e.g. `5m`, `30d` |
 | `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
@@ -169,6 +170,22 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
 
 4. Start the jar with `java -jar spring-template-<version>.jar`.
+
+### spring-auth on the same Jelastic platform
+
+When spring-auth runs in another environment of the same Jelastic platform, its public HTTPS URL doesn't work from this backend: inside the platform, the environment's domain resolves to the private IP of the spring-auth node, so requests bypass the load balancer that handles HTTPS. Port 443 is then refused (`Connection refused`), and the application port 8080 is blocked by the Jelastic firewall (`No route to host`). The login fails with a 503 and a `spring-auth unavailable` line in the log.
+
+Use plain HTTP on port 80 instead, which Jelastic forwards to the application port:
+
+```properties
+SPRING_AUTH_URL=http://spring-auth.example.jelastic.com
+```
+
+The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer. To check the connection, run this from the Web SSH of this backend's node (any HTTP answer, even a 400 or 401, means the URL is right):
+
+```bash
+curl -v -X POST http://spring-auth.example.jelastic.com/auth/login -H 'Content-Type: application/json' -d '{}'
+```
 
 ## What's next ?
 
