@@ -162,8 +162,8 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `SPRING_AUTH_URL` | Base URL of spring-auth (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
 | `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's SECURITY_JWT_TOKEN_SECRET_ACCESS_KEY |
 | `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
-| `AZURE_LOGIN_URL` | spring-auth Azure login endpoint, e.g. `https://<spring-auth domain>/oauth2/login/azure`. The backend never calls it: it only redirects the user's browser to it, so it must be spring-auth's **public** URL, even when `SPRING_AUTH_URL` is an internal one |
-| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)). spring-auth redirects the user's browser to it with the authentication code, so it must be reachable from the browser, and its origin (scheme included) must be in spring-auth's CORS allowed origins, otherwise spring-auth redirects to its own default page instead |
+| `AZURE_LOGIN_URL` | spring-auth Azure login endpoint, e.g. `https://<spring-auth domain>/oauth2/login/azure`. The backend never calls it: it only redirects the user's browser to it, so it must be spring-auth's **public** URL |
+| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL. spring-auth redirects the user's browser to it with the authentication code, so it must be reachable from the browser. spring-auth only accepts it if this backend's origin (e.g. `https://template.example.jelastic.com`, scheme included) is in **spring-auth's** `CORS_ALLOWED_ORIGINS`, which it uses as the list of trusted client applications; otherwise it redirects to its own default page instead |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
 | `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
@@ -178,7 +178,6 @@ Use plain HTTP on port 80 instead, which Jelastic forwards to the application po
 
 ```properties
 SPRING_AUTH_URL=http://spring-auth.example.jelastic.com
-AFTER_OAUTH2_LOGIN_URL=http://template.example.jelastic.com/oauth2/callback
 ```
 
 The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer.
