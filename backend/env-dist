@@ -55,4 +55,3 @@ AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK=http://localhost:4000/azure
 
 # JWT Token Configuration
 SECURITY_JWT_TOKEN_SECRET_KEY=your-secret-access-key-here-change-in-production
-SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME=30d

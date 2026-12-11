@@ -161,7 +161,6 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
 | `SPRING_AUTH_URL` | Base URL of spring-auth (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
 | `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's SECURITY_JWT_TOKEN_SECRET_ACCESS_KEY |
-| `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` | e.g. `30d`, the same as spring-auth's (max age of the refresh token cookie after an Azure login) |
 | `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
 | `AZURE_LOGIN_URL` | spring-auth Azure login endpoint |
 | `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |

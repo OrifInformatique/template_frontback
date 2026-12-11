@@ -139,7 +139,7 @@ paths as spring-auth's OAuth2 endpoints (`/oauth2`).
 |---|---|
 | `GET /oauth2/login/azure` | `302` to spring-auth's Azure login, which will come back to `/oauth2/callback` (`AFTER_OAUTH2_LOGIN_URL`) |
 | `GET /oauth2/callback?authCode=&userId=` | Browser redirect from spring-auth after the Azure login: exchanges the temporary auth code for the user and its tokens (`AuthClient.getTokenWithAuthCode()`), gets or creates the local user, keeps the user and the refresh token in the HTTP session, then `302` to the frontend (`AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK`) |
-| `POST /oauth2/token` | `200`, the logged user with its access token, and the refresh token in a cookie (lifetime `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME`). **Single use**: the session data is removed, a second call answers `401` |
+| `POST /oauth2/token` | `200`, the logged user with its access token, and the refresh token cookie sent by spring-auth, relayed unchanged (as for a standard login). **Single use**: the session data is removed, a second call answers `401` |
 
 The HTTP session is only used to carry the result of the Azure login from the callback to
 the frontend; it never authenticates a request (see `SecurityConfig`).
