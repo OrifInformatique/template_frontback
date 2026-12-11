@@ -150,7 +150,7 @@ Flyway then records a baseline at version `0` in `flyway_schema_history` and app
 In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
 
 1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/spring-template-<version>.jar`.
-2. Create an empty MariaDB database: Flyway creates the schema at the first startup.
+2. Create an empty MariaDB database: Flyway creates the schema at the first startup. If you have to adapt to an existing non empty database, see the [Existing database](#existing-database) explanation.
 3. Define these environment variables on the Jelastic node (there is no `.env` file in production) :
 
 | Variable | Value |
