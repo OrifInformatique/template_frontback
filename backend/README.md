@@ -163,7 +163,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's SECURITY_JWT_TOKEN_SECRET_ACCESS_KEY |
 | `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
 | `AZURE_LOGIN_URL` | spring-auth Azure login endpoint |
-| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |
+| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
 | `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
@@ -178,13 +178,10 @@ Use plain HTTP on port 80 instead, which Jelastic forwards to the application po
 
 ```properties
 SPRING_AUTH_URL=http://spring-auth.example.jelastic.com
+AFTER_OAUTH2_LOGIN_URL=http://template.example.jelastic.com/oauth2/callback
 ```
 
-The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer. To check the connection, run this from the Web SSH of this backend's node (any HTTP answer, even a 400 or 401, means the URL is right):
-
-```bash
-curl -v -X POST http://spring-auth.example.jelastic.com/auth/login -H 'Content-Type: application/json' -d '{}'
-```
+The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer.
 
 ## What's next ?
 
