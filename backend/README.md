@@ -167,6 +167,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
 | `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
+| `SESSION_COOKIE_SAME_SITE` | `SameSite` of the session cookie (`JSESSIONID`), needed only by the Azure login (`POST /oauth2/token`). Set it to `none` when the frontend is on another site than the backend, otherwise the browser doesn't send the cookie and the Azure login fails with a 401 (default `lax`) |
 
 4. Start the jar with `java -jar spring-template-<version>.jar`.
 
