@@ -34,6 +34,7 @@ Template to start developing a new REST API application with Spring Boot.
     - [Existing database](#existing-database)
   - [Production deployment (Jelastic)](#production-deployment-jelastic)
     - [spring-auth on the same Jelastic platform](#spring-auth-on-the-same-jelastic-platform)
+    - [Frontend and backend on different sites](#frontend-and-backend-on-different-sites)
   - [What's next ?](#whats-next)
     - [Template and application code](#template-and-application-code)
   - [Microsoft Entra Azure AD oAuth2](#microsoft-entra-azure-ad-oauth2)
@@ -161,7 +162,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
 | `SPRING_AUTH_URL` | Base URL of spring-auth (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
 | `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's SECURITY_JWT_TOKEN_SECRET_ACCESS_KEY |
-| `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
+| `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only). If the frontend is on another site than the backend, see [Frontend and backend on different sites](#frontend-and-backend-on-different-sites) |
 | `AZURE_LOGIN_URL` | spring-auth Azure login endpoint, e.g. `https://<spring-auth domain>/oauth2/login/azure`. The backend never calls it: it only redirects the user's browser to it, so it must be spring-auth's **public** URL |
 | `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL. spring-auth redirects the user's browser to it with the authentication code, so it must be reachable from the browser. spring-auth only accepts it if this backend's origin (e.g. `https://template.example.jelastic.com`, scheme included) is in **spring-auth's** `CORS_ALLOWED_ORIGINS`, which it uses as the list of trusted client applications; otherwise it redirects to its own default page instead |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
@@ -181,6 +182,22 @@ SPRING_AUTH_URL=http://spring-auth.example.jelastic.com
 ```
 
 The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer.
+
+### Frontend and backend on different sites
+
+The refresh token cookie (`refresh_token`) is created by **spring-auth**, and this backend passes it on to the browser unchanged. Its `SameSite` attribute comes from **spring-auth's** `SECURITY_REFRESH_COOKIE_SAME_SITE` variable, `Strict` by default.
+
+When the frontend and this backend are on different sites (e.g. the frontend on `app.example.net` and the backend on `example.jelastic.com`), the browser never sends a `Strict` cookie to the backend. After a page reload, the frontend has no access token anymore, and `POST /auth/refresh` fails with a 401: the user has to log in again on every reload.
+
+In that case, set on **spring-auth** (not on this backend), then restart it:
+
+```properties
+SECURITY_REFRESH_COOKIE_SAME_SITE=None
+```
+
+The `Set-Cookie` header of the `POST /auth/login` response must then contain `SameSite=None; Secure`. Users must log in again once, to replace their old `Strict` cookie.
+
+The cookie is then a third-party cookie, which some browsers block (Safari, Firefox in strict mode). To avoid it, serve the backend on a subdomain of the frontend's site (e.g. `api.app.example.net`): the cookie is then a same-site one, and `Strict` works.
 
 ## What's next ?
 
