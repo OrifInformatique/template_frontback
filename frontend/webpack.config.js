@@ -60,7 +60,10 @@ export default (env, argv) => {
                 {
                     test: /\.(js|jsx)$/,
                     exclude: /node_modules/,
-                    use: 'babel-loader',
+                    // Babel 8 picks the JSX runtime from its env (NODE_ENV,
+                    // "development" by default): align it with the webpack
+                    // mode, or a production bundle calls the missing jsxDEV
+                    use: { loader: 'babel-loader', options: { envName: mode } },
                     // Required with "type": "module": allow extensionless imports in src/
                     resolve: { fullySpecified: false },
                 },
