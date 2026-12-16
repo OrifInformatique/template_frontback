@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-16
+
+### Fixed
+
+- Backend: the jar of the template was named `app-backend-0.1.0-SNAPSHOT.jar`
+  whatever the template's version. `backend/pom.xml` no longer sets a version
+  of its own, so the application has the template's version
+  (`app-backend-1.1.1.jar`). An application that wants its own version adds a
+  `<version>` below its `artifactId`.
+
 ## [1.1.0] - 2026-12-16
 
 The template's dependencies are now separated from the application's, so that
@@ -156,5 +166,6 @@ to [spring-auth](https://github.com/OrifInformatique/spring-auth).
 - No known vulnerability in the frontend's production dependencies
   (react-router 7.18.7).
 
+[1.1.1]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.1.1
 [1.1.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.0.0
