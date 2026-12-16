@@ -33,6 +33,8 @@ Template to start developing a new REST API application with Spring Boot.
   - [Database schema (Flyway)](#database-schema-flyway)
     - [Existing database](#existing-database)
   - [Production deployment (Jelastic)](#production-deployment-jelastic)
+    - [spring-auth on the same Jelastic platform](#spring-auth-on-the-same-jelastic-platform)
+    - [Frontend and backend on different sites](#frontend-and-backend-on-different-sites)
   - [What's next ?](#whats-next)
     - [Template and application code](#template-and-application-code)
   - [Microsoft Entra Azure AD oAuth2](#microsoft-entra-azure-ad-oauth2)
@@ -148,28 +150,55 @@ Flyway then records a baseline at version `0` in `flyway_schema_history` and app
 
 In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
 
-1. Build the jar with `./mvnw package` (it runs the tests, which need the test database: use `./mvnw package -DskipTests` to build without them). The jar is `target/spring-template-<version>.jar`.
-2. Create an empty MariaDB database: Flyway creates the schema at the first startup.
+1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/spring-template-<version>.jar`.
+2. Create an empty MariaDB database: Flyway creates the schema at the first startup. If you have to adapt to an existing non empty database, see the [Existing database](#existing-database) explanation.
 3. Define these environment variables on the Jelastic node (there is no `.env` file in production) :
 
 | Variable | Value |
 |---|---|
 | `SPRING_PROFILES_ACTIVE` | `prod` (**mandatory**: without it, the `dev` profile is used, which seeds sample data) |
 | `PORT` | Tomcat port (default `8080`) |
-| `SPRING_DATASOURCE_URL` | e.g. `jdbc:mariadb://<host>:3306/<database>` |
+| `SPRING_DATASOURCE_URL` | e.g. `jdbc:mariadb://<host>:3306/<database>` For a DB stored in Infomaniak cloud server, the port number (3306) must not be mentionned. e.g. `jdbc:mariadb://<host>/<database>` |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
-| `SPRING_AUTH_URL` | Base URL of spring-auth |
-| `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's |
-| `SECURITY_JWT_TOKEN_ACCESS_TOKEN_LIFETIME`, `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` | e.g. `5m`, `30d` |
-| `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only) |
-| `AZURE_LOGIN_URL` | spring-auth Azure login endpoint |
-| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL |
+| `SPRING_AUTH_URL` | Base URL of spring-auth (on the same Jelastic platform, see [spring-auth on the same platform](#spring-auth-on-the-same-jelastic-platform)) |
+| `SECURITY_JWT_TOKEN_SECRET_KEY` | JWT secret, the same as spring-auth's SECURITY_JWT_TOKEN_SECRET_ACCESS_KEY |
+| `CORS_ALLOWED_ORIGINS` | The frontend URL(s), comma-separated (**mandatory**: empty allows the local dev servers only). If the frontend is on another site than the backend, see [Frontend and backend on different sites](#frontend-and-backend-on-different-sites) |
+| `AZURE_LOGIN_URL` | spring-auth Azure login endpoint, e.g. `https://<spring-auth domain>/oauth2/login/azure`. The backend never calls it: it only redirects the user's browser to it, so it must be spring-auth's **public** URL |
+| `AFTER_OAUTH2_LOGIN_URL` | This backend's `/oauth2/callback` URL. spring-auth redirects the user's browser to it with the authentication code, so it must be reachable from the browser. spring-auth only accepts it if this backend's origin (e.g. `https://template.example.jelastic.com`, scheme included) is in **spring-auth's** `CORS_ALLOWED_ORIGINS`, which it uses as the list of trusted client applications; otherwise it redirects to its own default page instead |
 | `AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK` | The frontend's `/azure` URL |
 | `SPRING_AUTH_CONNECT_TIMEOUT`, `SPRING_AUTH_RESPONSE_TIMEOUT` | Optional: timeouts of the calls to spring-auth (default `5s`, `10s`) |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
 | `SESSION_COOKIE_SAME_SITE` | `SameSite` of the session cookie (`JSESSIONID`), needed only by the Azure login (`POST /oauth2/token`). Set it to `none` when the frontend is on another site than the backend, otherwise the browser doesn't send the cookie and the Azure login fails with a 401 (default `lax`) |
 
 4. Start the jar with `java -jar spring-template-<version>.jar`.
+
+### spring-auth on the same Jelastic platform
+
+When spring-auth runs in another environment of the same Jelastic platform, its public HTTPS URL doesn't work from this backend: inside the platform, the environment's domain resolves to the private IP of the spring-auth node, so requests bypass the load balancer that handles HTTPS. Port 443 is then refused (`Connection refused`), and the application port 8080 is blocked by the Jelastic firewall (`No route to host`). The login fails with a 503 and a `spring-auth unavailable` line in the log.
+
+Use plain HTTP on port 80 instead, which Jelastic forwards to the application port:
+
+```properties
+SPRING_AUTH_URL=http://spring-auth.example.jelastic.com
+```
+
+The traffic stays on the platform's private network; HTTPS is still used between the browser and the load balancer.
+
+### Frontend and backend on different sites
+
+The refresh token cookie (`refresh_token`) is created by **spring-auth**, and this backend passes it on to the browser unchanged. Its `SameSite` attribute comes from **spring-auth's** `SECURITY_REFRESH_COOKIE_SAME_SITE` variable, `Strict` by default.
+
+When the frontend and this backend are on different sites (e.g. the frontend on `app.example.net` and the backend on `example.jelastic.com`), the browser never sends a `Strict` cookie to the backend. After a page reload, the frontend has no access token anymore, and `POST /auth/refresh` fails with a 401: the user has to log in again on every reload.
+
+In that case, set on **spring-auth** (not on this backend), then restart it:
+
+```properties
+SECURITY_REFRESH_COOKIE_SAME_SITE=None
+```
+
+The `Set-Cookie` header of the `POST /auth/login` response must then contain `SameSite=None; Secure`. Users must log in again once, to replace their old `Strict` cookie.
+
+The cookie is then a third-party cookie, which some browsers block (Safari, Firefox in strict mode). To avoid it, serve the backend on a subdomain of the frontend's site (e.g. `api.app.example.net`): the cookie is then a same-site one, and `Strict` works.
 
 ## What's next ?
 

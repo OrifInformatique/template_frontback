@@ -1,7 +1,6 @@
 package ch.sectioninformatique.template.template.auth;
 
 import java.net.URI;
-import java.time.Duration;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -9,7 +8,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,9 +51,6 @@ public class OAuth2Controller {
     private final AuthClient authClient;
 
     private final UserService userService;
-
-    @Value("${SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME}")
-    private Duration refreshTokenLifeTime;
 
     @Value("${AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK}")
     private String afterOauth2LoginFrontendCallback;
@@ -138,19 +133,10 @@ public class OAuth2Controller {
         session.removeAttribute(LOGGED_USER_SESSION_KEY);
         session.removeAttribute(REFRESH_TOKEN_SESSION_KEY);
 
-        String refreshToken = refreshTokenCookie
-                .substring("refresh_token=".length())
-                .split(";")[0];
-        ResponseCookie cookie = ResponseCookie.from("refresh_token", refreshToken)
-                .httpOnly(true)
-                .secure(true)
-                .path("/auth/refresh")
-                .maxAge(refreshTokenLifeTime)
-                .sameSite("None")
-                .build();
-
+        // The refresh token cookie is relayed as spring-auth sent it (same as a
+        // standard login): its lifetime and attributes are spring-auth's
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookie)
                 .body(loggedUser);
     }
 }
