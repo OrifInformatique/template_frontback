@@ -4,6 +4,9 @@
   "description": "Starting template for a React projet using Tailwind, built with Webpack.",
   "type": "module",
   "main": "src/index.js",
+  "workspaces": [
+    "src/features"
+  ],
   "scripts": {
     "build": "webpack --mode production",
     "serve": "webpack serve",

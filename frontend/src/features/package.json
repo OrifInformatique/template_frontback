@@ -1,0 +1,7 @@
+{
+  "name": "app-features",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the application forked from the template. Add them with: npm install <package> -w src/features. The template's own dependencies are in the root package.json, never modified in an application.",
+  "dependencies": {}
+}
