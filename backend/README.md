@@ -150,7 +150,7 @@ Flyway then records a baseline at version `0` in `flyway_schema_history` and app
 
 In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
 
-1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/spring-template-<version>.jar`.
+1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/<artifactId>-<version>.jar`, named after the application's `pom.xml` (`app-backend-<version>.jar` in the template).
 2. Create an empty MariaDB database: Flyway creates the schema at the first startup. If you have to adapt to an existing non empty database, see the [Existing database](#existing-database) explanation.
 3. Define these environment variables on the Jelastic node (there is no `.env` file in production) :
 
@@ -170,7 +170,7 @@ In production, the backend doesn't run in Docker: the jar is deployed on a Jelas
 | `FLYWAY_BASELINE_ON_MIGRATE` | Optional: `true` if the database already contains tables, see [Existing database](#existing-database) (default `false`) |
 | `SESSION_COOKIE_SAME_SITE` | `SameSite` of the session cookie (`JSESSIONID`), needed only by the Azure login (`POST /oauth2/token`). Set it to `none` when the frontend is on another site than the backend, otherwise the browser doesn't send the cookie and the Azure login fails with a 401 (default `lax`) |
 
-4. Start the jar with `java -jar spring-template-<version>.jar`.
+4. Start the jar with `java -jar <artifactId>-<version>.jar`.
 
 ### spring-auth on the same Jelastic platform
 
@@ -215,6 +215,15 @@ The Java code is split in two packages under `ch.sectioninformatique.template` :
 - `app` → what each application adapts: its roles and permissions (`app/security`), its own domain modules, and its messages (`resources/messages/app/`).
 
 The template never depends on `app` (checked by `TemplateArchitectureTest`). To add a domain module, copy `template/item` into a sub-package of `app`, as explained in [app.md](src/main/java/ch/sectioninformatique/template/app/app.md).
+
+### Template and application dependencies
+
+The Maven configuration is split the same way:
+
+- `template/pom.xml`: the parent POM of the template, with its version and every dependency and plugin the template needs. **Don't modify it in an application**: it is updated from the template.
+- `pom.xml`: the application's. It inherits everything from `template/pom.xml`; set its own `artifactId`, `version`, `name` and `description`, and add its own dependencies in its `<dependencies>`. Don't change its `<parent>` block: the template updates its version.
+
+When an application is updated from a new version of the template (`git merge`), the two POMs merge without conflicts, since the template changes `template/pom.xml` and the version in the `<parent>` block, and the application the rest of `pom.xml`.
 
 ## Commands cheat-sheet
 
