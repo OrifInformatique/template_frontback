@@ -150,7 +150,7 @@ Flyway then records a baseline at version `0` in `flyway_schema_history` and app
 
 In production, the backend doesn't run in Docker: the jar is deployed on a Jelastic server, with Java 25.
 
-1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/<artifactId>-<version>.jar`, named after the application's `pom.xml` (`app-backend-<version>.jar` in the template).
+1. Build the jar with `./mvnw package -DskipTests`. The jar is `target/<artifactId>-<version>.jar`, named after the application's `pom.xml` (`app-backend-<version>.jar` in the template, with the template's version).
 2. Create an empty MariaDB database: Flyway creates the schema at the first startup. If you have to adapt to an existing non empty database, see the [Existing database](#existing-database) explanation.
 3. Define these environment variables on the Jelastic node (there is no `.env` file in production) :
 
@@ -221,7 +221,7 @@ The template never depends on `app` (checked by `TemplateArchitectureTest`). To 
 The Maven configuration is split the same way:
 
 - `template/pom.xml`: the parent POM of the template, with its version and every dependency and plugin the template needs. **Don't modify it in an application**: it is updated from the template.
-- `pom.xml`: the application's. It inherits everything from `template/pom.xml`; set its own `artifactId`, `version`, `name` and `description`, and add its own dependencies in its `<dependencies>`. Don't change its `<parent>` block: the template updates its version.
+- `pom.xml`: the application's. It inherits everything from `template/pom.xml`; set its own `artifactId`, `name` and `description`, and add its own dependencies in its `<dependencies>`. Without a `<version>` of its own, the application has the template's version: add one below the `artifactId` to give it its own. Don't change its `<parent>` block: the template updates its version.
 
 When an application is updated from a new version of the template (`git merge`), the two POMs merge without conflicts, since the template changes `template/pom.xml` and the version in the `<parent>` block, and the application the rest of `pom.xml`.
 

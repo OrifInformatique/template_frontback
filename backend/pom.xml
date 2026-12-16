@@ -14,9 +14,11 @@
         <relativePath>template/pom.xml</relativePath>
     </parent>
 
-    <!-- The application: set its own artifactId, version, name and description -->
+    <!-- The application: set its own artifactId, name and description.
+         Without a <version> of its own, the application has the template's
+         version (in the <parent> block): add one below the artifactId to
+         give the application its own. -->
     <artifactId>app-backend</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
     <name>app-backend</name>
     <description>Backend of an application based on template_frontback</description>
 
