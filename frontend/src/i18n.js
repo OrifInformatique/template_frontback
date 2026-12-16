@@ -10,8 +10,9 @@ function loadLocales() {
     const resources = {};
 
     // ESM equivalent of require.context (webpack-specific). Skips node_modules:
-    // the src/features workspace can get its own (application dependencies),
-    // whose locales files are not namespaces of this app
+    // the src/template workspace can get its own (when the application needs
+    // another version of a template dependency), whose locales files are not
+    // namespaces of this app
     const context = import.meta.webpackContext('./', {
         recursive: true,
         regExp: /^(?!.*\/node_modules\/).*locales\/.*\/.*\.json$/,
