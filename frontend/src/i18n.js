@@ -9,10 +9,13 @@ import { initReactI18next } from 'react-i18next';
 function loadLocales() {
     const resources = {};
 
-    // ESM equivalent of require.context (webpack-specific)
+    // ESM equivalent of require.context (webpack-specific). Skips node_modules:
+    // the src/template workspace can get its own (when the application needs
+    // another version of a template dependency), whose locales files are not
+    // namespaces of this app
     const context = import.meta.webpackContext('./', {
         recursive: true,
-        regExp: /locales\/.*\/.*\.json$/,
+        regExp: /^(?!.*\/node_modules\/).*locales\/.*\/.*\.json$/,
     });
 
     context.keys().forEach(key => {
