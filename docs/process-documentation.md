@@ -59,7 +59,8 @@ _Illustrates interactions between the frontend and backend modules, as well as t
 ### 1.2 Root Files
 | File                     | Description                                                      |
 | ------------------------ | ---------------------------------------------------------------- |
-| `pom.xml`                | Defines project dependencies, plugins, and build configurations. |
+| `pom.xml`                | The application's POM: its artifactId, version and own dependencies. Inherits from `template/pom.xml`. |
+| `template/pom.xml`       | Parent POM of the template: its version, dependencies, plugins and build configuration. Never modified in an application. |
 | `init.sql`               | SQL script to create and initialize the database schema.         |
 | `Dockerfile`             | Defines Docker image build stages and application setup.         |
 | `compose.yml`            | Configures Docker environment and additional services.           |

@@ -4,13 +4,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Duration;
-
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,9 +45,6 @@ public class OAuth2ControllerTest {
     @Value("${AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK}")
     private String frontendCallback;
 
-    @Value("${SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME}")
-    private Duration refreshTokenLifetime;
-
     /**
      * GET /oauth2/login/azure redirects to spring-auth's Azure login.
      */
@@ -79,9 +74,11 @@ public class OAuth2ControllerTest {
                 .mainRole(user.getMainRole())
                 .token("access-token")
                 .build();
+        String springAuthCookie = "refresh_token=refresh-123; Path=/auth/refresh; Max-Age=2592000; "
+                + "Secure; HttpOnly; SameSite=None";
         when(authClient.getTokenWithAuthCode(any(AuthCodeDto.class)))
                 .thenReturn(Mono.just(ResponseEntity.ok()
-                        .header(HttpHeaders.SET_COOKIE, "refresh_token=refresh-123; Path=/auth/refresh; HttpOnly")
+                        .header(HttpHeaders.SET_COOKIE, springAuthCookie)
                         .body(globalUser)));
 
         // spring-auth redirects the browser to the callback
@@ -97,10 +94,13 @@ public class OAuth2ControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.login").value("test.user@test.com"))
                 .andExpect(jsonPath("$.token").value("access-token"))
-                .andExpect(header().string(HttpHeaders.SET_COOKIE, Matchers.allOf(
-                        Matchers.startsWith("refresh_token=refresh-123"),
-                        // Lifetime of the refresh token, not of the access token
-                        Matchers.containsString("Max-Age=" + refreshTokenLifetime.toSeconds()))));
+                // spring-auth's refresh token cookie, relayed unchanged
+                .andExpect(cookie().value("refresh_token", "refresh-123"))
+                .andExpect(cookie().path("refresh_token", "/auth/refresh"))
+                .andExpect(cookie().maxAge("refresh_token", 2592000))
+                .andExpect(cookie().secure("refresh_token", true))
+                .andExpect(cookie().httpOnly("refresh_token", true))
+                .andExpect(cookie().sameSite("refresh_token", "None"));
 
         // Single use: the tokens are no longer in the session
         mockMvc.perform(post("/oauth2/token").session(session))

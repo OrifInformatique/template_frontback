@@ -5,6 +5,87 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-16
+
+The template's dependencies are now separated from the application's, so that
+an application can be updated from a new version of the template without
+conflicts in its dependency files. See "Upgrading an application from 1.0.0"
+below.
+
+### Changed
+
+- Backend: the template's dependencies, plugins and build configuration are in
+  a parent POM, `backend/template/pom.xml` (`spring-template-parent`), never
+  modified in an application. `backend/pom.xml` is the application's: it
+  inherits from the parent and only declares its own `artifactId`, `version`
+  and dependencies. The jar is named after the application
+  (`app-backend-<version>.jar` in the template, formerly
+  `spring-template-<version>.jar`).
+- Frontend: the template's dependencies, build tools included, are in
+  `frontend/src/template/package.json` (npm workspace
+  `@orif-informatique/template-frontend`), never modified in an application.
+  The root `package.json` is the application's: its own name, version and
+  dependencies, added with a plain `npm install <package>`.
+- The template's version is now set in `backend/template/pom.xml` (and the
+  `<parent>` block of `backend/pom.xml`) and in
+  `frontend/src/template/package.json`.
+- Frontend: Babel is configured in `babel.config.json` (formerly `.babelrc`).
+- Frontend: Storybook 11 (formerly 10).
+- Backend: after an Azure login, `POST /oauth2/token` relays the refresh token
+  cookie as spring-auth sent it, like a standard login, with spring-auth's
+  lifetime.
+
+### Removed
+
+- Backend: the `SECURITY_JWT_TOKEN_ACCESS_TOKEN_LIFETIME` and
+  `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` variables: the token lifetimes
+  are set by spring-auth only.
+
+### Fixed
+
+- Frontend: a production build showed a blank page (the bundle called React's
+  development JSX runtime).
+- Frontend: the Apache `.htaccess` of the published app returns a real 404 for
+  a missing static file instead of `index.html`, never caches `index.html`,
+  caches the hashed webpack files as immutable, and no longer causes a 500
+  without `mod_rewrite`.
+- Backend: the Azure login failed with a 401 when the frontend is on another
+  site than the backend. `SESSION_COOKIE_SAME_SITE` (default `lax`) can be set
+  to `none`, and the session cookie is always `Secure` in production.
+- Backend: no more JVM warning about native access at the first call to
+  spring-auth (`Enable-Native-Access` in the jar manifest).
+
+### Security
+
+- Frontend: Storybook 11 fixes a path traversal in webpack-dev-middleware
+  (GHSA-g84c-rxfj-3j2c), and minimatch is forced to 11 in
+  fork-ts-checker-webpack-plugin (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+  Both only affected the development tools. The remaining css-what advisories
+  (moderate) only concern the formatting of build error messages by
+  html-webpack-plugin, and have no fix yet.
+
+### Upgrading an application from 1.0.0
+
+1. Merge the template into the application (`git merge`).
+2. Backend: `backend/pom.xml` probably conflicts. Keep the template's version
+   of the file, then set the application's own `artifactId`, `version`, `name`
+   and `description`, and add back the dependencies the application had added
+   in its `<dependencies>`. Take `backend/template/pom.xml` as is. The jar name
+   changes: update the deployment if it refers to `spring-template-*.jar`.
+3. Frontend: same for `frontend/package.json`: keep the template's version of
+   the file, set the application's own `name` and `version`, and add back the
+   application's own dependencies (`npm install <package>`). Take
+   `frontend/src/template/package.json` as is. Then run `npm install`, which
+   also resolves the conflicts of `package-lock.json`.
+4. Remove `SECURITY_JWT_TOKEN_ACCESS_TOKEN_LIFETIME` and
+   `SECURITY_JWT_TOKEN_REFRESH_TOKEN_LIFETIME` from `.env` and from the
+   production environment.
+5. In production, if the frontend is on another site than the backend, set
+   `SESSION_COOKIE_SAME_SITE=none`.
+
+From 1.1.0 on, the dependency files of the template and of the application
+merge without conflicts: see `frontend/README.md` and `backend/README.md`.
+
 ## [1.0.0] - 2026-12-04
 
 First release of the full-stack template: a Spring Boot backend and a React
@@ -75,4 +156,5 @@ to [spring-auth](https://github.com/OrifInformatique/spring-auth).
 - No known vulnerability in the frontend's production dependencies
   (react-router 7.18.7).
 
+[1.1.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.0.0
