@@ -1,6 +1,6 @@
 {
   "name": "@orif-informatique/template-frontend",
-  "version": "1.2.0",
+  "version": "1.3.0-SNAPSHOT",
   "private": true,
   "description": "Template shared by every application forked from template_frontback: its code (src/template) and the dependencies of the template and of the build. Never modified in an application: it is updated from the template.",
   "type": "module",
