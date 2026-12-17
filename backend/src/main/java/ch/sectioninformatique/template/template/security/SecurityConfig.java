@@ -80,7 +80,7 @@ public class SecurityConfig {
      * - Sets up exception handling with custom entry point
      * - Configures JWT authentication filter
      * - Disables CSRF protection (not needed for stateless API)
-     * - Sets session management policy to ALWAYS
+     * - Sets session management policy to STATELESS (no HTTP session)
      * - Keeps the security context per request (never in the session)
      * - Configures CORS with allowed origins and methods
      * - Defines HTTP request authorization rules
@@ -106,9 +106,9 @@ public class SecurityConfig {
                     csrf.disable();
                 })
                 .sessionManagement(customizer -> {
-                    log.debug("Setting session creation policy to ALWAYS");
-                    // OAuth2 login flow relies on a session to store auth requests.
-                    customizer.sessionCreationPolicy(SessionCreationPolicy.ALWAYS);
+                    // Every request is authenticated by its own JWT, and the Azure
+                    // login passes a one-time code instead of using a session
+                    customizer.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
                 })
                 .securityContext(securityContext -> {
                     // Authentication comes from the JWT of each request only: keep the

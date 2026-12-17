@@ -145,6 +145,10 @@ public class AuthExceptions {
         }
     }
 
+    /**
+     * Thrown when spring-auth doesn't know the one-time code of an Azure login
+     * ({@code POST /oauth2/token}): unknown, expired or already used.
+     */
     public static class AuthCodeNotFoundException extends AppException implements MessageKeyProvider{
         public AuthCodeNotFoundException(){
             super(HttpStatus.NOT_FOUND);
@@ -153,21 +157,6 @@ public class AuthExceptions {
         @Override
         public String getMessageKey(){
             return "auth.code.not.found";
-        }
-    }
-
-    /**
-     * Thrown when the frontend asks for the result of an Azure OAuth2 login
-     * ({@code POST /oauth2/token}) but none is waiting in its session.
-     */
-    public static class OAuth2LoginResultNotFoundException extends AppException implements MessageKeyProvider {
-        public OAuth2LoginResultNotFoundException() {
-            super(HttpStatus.UNAUTHORIZED);
-        }
-
-        @Override
-        public String getMessageKey() {
-            return "auth.oauth2.result.notFound";
         }
     }
 

@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 import ch.sectioninformatique.template.template.security.BearerToken;
 import ch.sectioninformatique.template.template.user.UserDto;
 import ch.sectioninformatique.template.template.user.UserService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -66,21 +65,13 @@ public class AuthController {
     }
 
     /**
-     * Logs the authenticated user out: spring-auth revokes its refresh token,
-     * and the HTTP session (Azure login) is invalidated.
+     * Logs the authenticated user out: spring-auth revokes its refresh token.
      *
-     * @param request current request, for the session
      * @return 204, with the cookie expiring the refresh token
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request) {
-        // Read before the session and security context are cleared
+    public ResponseEntity<Void> logout() {
         String token = BearerToken.current();
-
-        var session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
 
         // Errors of spring-auth are mapped by AuthClient, with its status
         return authClient.logout(token).block();

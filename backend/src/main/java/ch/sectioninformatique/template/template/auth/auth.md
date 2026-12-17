@@ -97,7 +97,7 @@ The Azure login and OAuth2 callback URLs are provided through :
 
 ## *AuthCodeDto.java*
 
-`AuthCodeDto` is the body of spring-auth's `POST /oauth2/token`, which exchanges the temporary authentication code received after an Azure login. Its field names must match spring-auth's `AuthCodeExchangeDto`.
+`AuthCodeDto` is the body of `POST /oauth2/token`, sent by the frontend and relayed to spring-auth's `POST /oauth2/token`, which exchanges the one-time authentication code received after an Azure login. Its field names must match spring-auth's `AuthCodeExchangeDto`.
 
 It contains :
 
@@ -125,7 +125,7 @@ spring-auth (`/auth`).
 |---|---|
 | `POST /auth/login` | `200`, the user with its access token, completed with its local roles and permissions; the refresh token in a cookie |
 | `POST /auth/refresh` | `200`, a new access token from the `refresh_token` cookie (`401` without the cookie) |
-| `POST /auth/logout` | `204`; spring-auth revokes the refresh token, its expiring `refresh_token` cookie is passed on, and the HTTP session is invalidated |
+| `POST /auth/logout` | `204`; spring-auth revokes the refresh token, its expiring `refresh_token` cookie is passed on |
 
 User creation (`POST /users`) and password change (`PUT /users/me/password`) are user
 operations, in `UserController`. The Azure login is in `OAuth2Controller`.
@@ -138,11 +138,14 @@ paths as spring-auth's OAuth2 endpoints (`/oauth2`).
 | Endpoint | Response |
 |---|---|
 | `GET /oauth2/login/azure` | `302` to spring-auth's Azure login, which will come back to `/oauth2/callback` (`AFTER_OAUTH2_LOGIN_URL`) |
-| `GET /oauth2/callback?authCode=&userId=` | Browser redirect from spring-auth after the Azure login: exchanges the temporary auth code for the user and its tokens (`AuthClient.getTokenWithAuthCode()`), gets or creates the local user, keeps the user and the refresh token in the HTTP session, then `302` to the frontend (`AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK`) |
-| `POST /oauth2/token` | `200`, the logged user with its access token, and the refresh token cookie sent by spring-auth, relayed unchanged (as for a standard login). **Single use**: the session data is removed, a second call answers `401` |
+| `GET /oauth2/callback?authCode=&userId=` | Browser redirect from spring-auth after the Azure login: `302` to the frontend (`AFTER_OAUTH2_LOGIN_FRONTEND_CALLBACK`), with spring-auth's one-time code and the user id in the URL (`?code=&userId=`). The code is not exchanged here |
+| `POST /oauth2/token` | Body `{"code", "userId"}` (`AuthCodeDto`), sent by the frontend: exchanges the code with spring-auth (`AuthClient.getTokenWithAuthCode()`), gets or creates the local user, and answers `200` with the logged user and its access token, and the refresh token cookie sent by spring-auth, relayed unchanged (as for a standard login). `400` without the code or the user id, `404` if spring-auth doesn't know the code (unknown, expired or **already used**) |
 
-The HTTP session is only used to carry the result of the Azure login from the callback to
-the frontend; it never authenticates a request (see `SecurityConfig`).
+No state is kept between the callback and `POST /oauth2/token`: the Azure login uses no
+HTTP session. A session cookie would be a third-party cookie when the frontend is on another
+site than the backend, and browsers block or partition those (Firefox, Safari). spring-auth's
+code is short-lived (`SECURITY_AUTHENTICATION_CODES_LIFETIME` of spring-auth, `5m` by
+default), single-use and stored hashed by spring-auth.
 
 ## *RegisterDto.java*
 
