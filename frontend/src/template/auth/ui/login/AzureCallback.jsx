@@ -1,18 +1,21 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import useAuthStore from '../../authStore';
 import { getAccessToken } from '../api/azureLogin';
 
 const AzureCallback = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const code = searchParams.get('code');
+    const userId = searchParams.get('userId');
     const clearAuth = useAuthStore((state) => state.clearAuth);
 
     useEffect(() => {
         let cancelled = false;
 
         const completeAzureLogin = async () => {
-            const token = await getAccessToken();
+            const token = code && userId ? await getAccessToken(code, userId) : null;
 
             if (cancelled) return;
 
@@ -32,7 +35,7 @@ const AzureCallback = () => {
         return () => {
             cancelled = true;
         };
-    }, [clearAuth, navigate]);
+    }, [clearAuth, code, navigate, userId]);
 
     return null;
 };

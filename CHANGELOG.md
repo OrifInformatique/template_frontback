@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-17
+
+### Fixed
+
+- The Azure login failed with a 401 ("No Azure login to complete") in Firefox
+  and Safari when the frontend is on another site than the backend: these
+  browsers partition or block the backend's session cookie, even with
+  `SameSite=None`. The backend no longer uses an HTTP session: after the Azure
+  login, `GET /oauth2/callback` redirects to the frontend with spring-auth's
+  one-time code (`/azure?code=&userId=`), and the frontend sends it in the body
+  of `POST /oauth2/token`, which exchanges it with spring-auth. A code that is
+  unknown, expired or already used answers `404`.
+
+### Removed
+
+- Backend: the `SESSION_COOKIE_SAME_SITE` variable, and the HTTP session
+  (session policy `STATELESS`, formerly `ALWAYS`).
+
+### Upgrading an application from 1.1.x
+
+1. Remove `SESSION_COOKIE_SAME_SITE` from the production environment.
+2. Deploy the backend and the frontend together: an older frontend can no
+   longer complete an Azure login with the new backend, and conversely.
+
 ## [1.1.1] - 2026-12-16
 
 ### Fixed
@@ -166,6 +190,7 @@ to [spring-auth](https://github.com/OrifInformatique/spring-auth).
 - No known vulnerability in the frontend's production dependencies
   (react-router 7.18.7).
 
+[1.2.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.2.0
 [1.1.1]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.1.1
 [1.1.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/OrifInformatique/template_frontback/releases/tag/v1.0.0

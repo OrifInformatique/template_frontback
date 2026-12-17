@@ -113,7 +113,7 @@ Separate concern, related to test suite reliability (and therefore documentation
 Related fixes in the template backend:
 
 - `@AfterEach`: `SecurityContextHolder.clearContext()` in `AuthControllerTest`, `UserControllerTest` and `ItemControllerTest`
-- `SecurityConfig` uses a single JWT filter chain; `SessionCreationPolicy.ALWAYS` is required for the Azure OAuth2 callback flow (`/oauth2/callback` → `POST /oauth2/token`)
+- `SecurityConfig` uses a single JWT filter chain; `SessionCreationPolicy.STATELESS`: no HTTP session, the Azure OAuth2 flow passes a one-time code to the frontend (`/oauth2/callback` → `POST /oauth2/token`)
 
 ## Where does the HTML land?
 

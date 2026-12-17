@@ -6,19 +6,22 @@
 
     <!-- The template: its version, dependencies and build plugins are in
          template/pom.xml, never modified in an application. Only the version
-         below changes, when the template is updated. -->
+         below changes, when the template is updated: don't change it to set
+         the application's version (see below). -->
     <parent>
         <groupId>ch.sectioninformatique</groupId>
         <artifactId>spring-template-parent</artifactId>
-        <version>1.1.1</version>
+        <version>1.2.0</version>
         <relativePath>template/pom.xml</relativePath>
     </parent>
 
-    <!-- The application: set its own artifactId, name and description.
-         Without a <version> of its own, the application has the template's
-         version (in the <parent> block): add one below the artifactId to
-         give the application its own. -->
+    <!-- The application: set its own artifactId, name and description. -->
     <artifactId>app-backend</artifactId>
+    <!-- The application's version. Without a <version> here, the application
+         has the template's version (the one of the <parent> block above),
+         which also names the jar (app-backend-<version>.jar). To give the
+         application its own version, uncomment the next line and set it: -->
+    <!-- <version>1.0.0-SNAPSHOT</version> -->
     <name>app-backend</name>
     <description>Backend of an application based on template_frontback</description>
 

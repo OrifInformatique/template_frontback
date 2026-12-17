@@ -12,11 +12,22 @@ const handleOAuth2Login = () => {
     window.location.assign(loginUrl.toString());
 };
 
-const getAccessToken = async () => {
+// Exchanges in progress, by code: a code can only be exchanged once, and
+// React's StrictMode runs the callback's effect twice in development
+const pendingExchanges = new Map();
+
+const getAccessToken = (code, userId) => {
+    if (!pendingExchanges.has(code)) {
+        pendingExchanges.set(code, exchangeCode(code, userId));
+    }
+    return pendingExchanges.get(code);
+};
+
+const exchangeCode = async (code, userId) => {
     try {
-        // Result of the Azure login kept in the session by the backend: single
-        // use, the backend removes it once returned
-        const response = await api.post('/oauth2/token', null, {
+        // One-time code received from the backend in the callback URL, after
+        // the Azure login: exchanged for the user and its tokens
+        const response = await api.post('/oauth2/token', { code, userId: Number(userId) }, {
             baseURL: BACKEND_API_URL || undefined,
         });
         const data = response?.data || {};

@@ -166,13 +166,12 @@ sequenceDiagram
     spring-auth->>spring-auth: Create or get the Azure user in spring-auth database
     spring-auth->>spring-auth: Generate a temporary AuthCode to exchange with client's backend
     spring-auth->>Backend: GET /oauth2/callback with temporary AuthCode
-    Backend->>spring-auth: /oauth2/token with the temporary AuthCode
+    Backend->>Frontend: Redirect to the [frontend callback url] with the AuthCode and userId
+    Frontend->>Backend: POST /oauth2/token with the AuthCode and userId
+    Backend->>spring-auth: /oauth2/token with the temporary AuthCode (single use)
     spring-auth-->>Backend: Response with userDto, access and refresh tokens
     Backend->>Backend: Create or get the user in local database
-    Backend->>Backend: Store the userDto and tokens in session
-    Backend->>Frontend: Redirect to the [frontend callback url]
-    Frontend->>Backend: POST /oauth2/token get the userDto and tokens from session
-    Backend-->>Frontend: Response with userDto and tokens and delete them from the session (single use)
+    Backend-->>Frontend: Response with userDto and tokens (no HTTP session)
 ```
 _Sequence Diagram showing login with Azure_
 
